@@ -74,12 +74,40 @@ EOF
 
 echo "5. Signing bundle (ad-hoc)..."
 codesign --force --deep --sign - "$OUT_APP"
+codesign --verify --deep --strict "$OUT_APP"
 
-if [[ "${1:-}" == "--install" ]]; then
-  echo "6. Installing to /Applications/${APP_NAME}..."
-  rm -rf "/Applications/${APP_NAME}"
-  cp -R "$OUT_APP" "/Applications/${APP_NAME}"
-  echo "Installed: /Applications/${APP_NAME}"
-fi
+ARCH="$(uname -m)"
+for arg in "$@"; do
+  if [[ "$arg" == "--install" ]]; then
+    echo "6. Installing to /Applications/${APP_NAME}..."
+    rm -rf "/Applications/${APP_NAME}"
+    cp -R "$OUT_APP" "/Applications/${APP_NAME}"
+    echo "Installed: /Applications/${APP_NAME}"
+  elif [[ "$arg" == "--dmg" ]]; then
+    DIST_DIR="${ROOT}/dist"
+    mkdir -p "$DIST_DIR"
+    DMG_STAGE="${WORK_TMP}/dmg_stage"
+    mkdir -p "$DMG_STAGE"
+    cp -R "$OUT_APP" "${DMG_STAGE}/${APP_NAME}"
+    ln -s /Applications "${DMG_STAGE}/Applications"
+
+    DMG_NAME="Gemini-Tools-v${APP_VERSION}-macOS-${ARCH}.dmg"
+    ZIP_NAME="Gemini-Tools-v${APP_VERSION}-macOS-${ARCH}.zip"
+    DMG_OUT="${DIST_DIR}/${DMG_NAME}"
+    ZIP_OUT="${DIST_DIR}/${ZIP_NAME}"
+    rm -f "$DMG_OUT" "$ZIP_OUT"
+
+    echo "7. Packaging clean DMG (${DMG_NAME}) & ZIP (${ZIP_NAME})..."
+    hdiutil create \
+      -volname "Gemini Tools v${APP_VERSION}" \
+      -srcfolder "$DMG_STAGE" \
+      -ov -format UDZO \
+      "$DMG_OUT" >/dev/null
+    ditto -c -k --sequesterRsrc --keepParent "$OUT_APP" "$ZIP_OUT"
+    (cd "$DIST_DIR" && shasum -a 256 "$DMG_NAME" "$ZIP_NAME" > SHA256SUMS.txt)
+    echo "Packaged: ${DMG_OUT}"
+    echo "Packaged: ${ZIP_OUT}"
+  fi
+done
 
 echo "Build complete: ${OUT_APP}"

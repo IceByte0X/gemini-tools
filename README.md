@@ -6,7 +6,8 @@
 
 <p align="center">
   macOS Google Gemini 桌面端 &amp; Gemini CLI 多账号管理、登录代理修复与中转站工作台<br/>
-  Native macOS multi-account manager, <code>curl code 35</code> login fixer, and API relay hub for Google Gemini Desktop &amp; CLI.
+  Native macOS multi-account manager, <code>curl code 35</code> login fixer, and API relay hub for Google Gemini Desktop &amp; CLI.<br/>
+  <a href="./README.en.md">English README</a> · <a href="https://github.com/IceByte0X/gemini-tools/releases">下载 Release 安装包 (.dmg)</a>
 </p>
 
 <p align="center">
@@ -15,6 +16,18 @@
   <img src="https://img.shields.io/badge/UI-Swift%20Cocoa%20%2B%20WKWebView-FBBC05?style=flat-square" alt="Swift Cocoa" />
   <img src="https://img.shields.io/badge/License-MIT-EA4335?style=flat-square" alt="MIT License" />
 </p>
+
+---
+
+## 界面预览
+
+| 日间晴空模式 | Gemini 暗夜模式 |
+| :---: | :---: |
+| ![日间控制台](docs/screenshots/dashboard-day.png) | ![暗夜控制台](docs/screenshots/dashboard-dark.png) |
+
+| 三合一添加账号弹窗（OAuth / Refresh Token / 数据库导入） | 中转站与可配置推广位 |
+| :---: | :---: |
+| ![添加账号弹窗](docs/screenshots/add-account-modal.png) | ![中转站与广告位](docs/screenshots/relay-hub.png) |
 
 ---
 
@@ -66,13 +79,24 @@
 
 ## 快速开始
 
-### 环境要求
+### 方式一：直接下载 Release 安装包（推荐）
+
+前往 [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases) 下载 `Gemini-Tools-v1.1.0-macOS-arm64.dmg`，打开后将 **Gemini Tools.app** 拖入 **Applications** 即可。
+
+> 由于开源构建采用本地 ad-hoc 签名（未经过 Apple 公证），首次打开如遇到系统安全提示，在终端执行一次即可：
+> ```bash
+> xattr -dr com.apple.quarantine "/Applications/Gemini Tools.app"
+> ```
+
+### 方式二：从源码构建安装
+
+#### 环境要求
 
 - macOS 13+（Apple Silicon 或 Intel）
 - Node.js 18+（零第三方 npm 依赖）
 - Xcode Command Line Tools（用于编译原生 Swift 桌面壳：`xcode-select --install`）
 
-### 构建并安装为原生 macOS 应用
+#### 构建并安装为原生 macOS 应用
 
 ```bash
 git clone https://github.com/IceByte0X/gemini-tools.git
@@ -81,7 +105,11 @@ chmod +x build-app.sh start-tools.sh
 ./build-app.sh --install
 ```
 
-构建完成后会生成 `Gemini Tools.app` 并自动安装到 `/Applications/Gemini Tools.app`。
+如需打包 `.dmg` 与 `.zip` 安装包到 `dist/`：
+
+```bash
+./build-app.sh --dmg
+```
 
 ### 仅运行本地 Web 控制台
 

@@ -1,8 +1,10 @@
-# Built macOS bundles & artifacts
+# Built macOS bundles & release artifacts
 Gemini Tools.app/
+dist/
 *.app/
 *.icns
 *.dmg
+*.zip
 *.pkg
 
 # OS & editor files
