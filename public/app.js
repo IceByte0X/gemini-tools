@@ -38,6 +38,8 @@
   };
   let relayModelsCache = [];
   let relayActiveKeyId = null;
+  let latestUpdateInfo = null;
+  let updateInstalling = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -474,6 +476,9 @@
     const activeSlot = st.desktopSlots.find((s) => s.active);
 
     $('portBadge').textContent = `127.0.0.1:${st.port}`;
+    if (!latestUpdateInfo && st.version && $('updateBtnLabel')) {
+      $('updateBtnLabel').textContent = `v${st.version}`;
+    }
     $('badgeDesktop').textContent = String(totalDesktop);
     $('badgeCli').textContent = String(st.geminiCli.slots.length);
     $('hudVaultRatio').textContent = `${boundDesktop}/${totalDesktop}`;
@@ -601,6 +606,79 @@
     slot.innerHTML = '';
   }
 
+  function fmtResetCountdown(iso) {
+    if (!iso) return '';
+    const diffMs = new Date(iso).getTime() - Date.now();
+    if (!Number.isFinite(diffMs)) return '';
+    if (diffMs <= 60_000) return '即将重置';
+    const totalMin = Math.round(diffMs / 60_000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h >= 24) {
+      const d = Math.floor(h / 24);
+      const rh = h % 24;
+      return rh ? `${d}d${rh}h后` : `${d}d后`;
+    }
+    if (h > 0) return m ? `${h}h${m}m后` : `${h}h后`;
+    return `${m}m后`;
+  }
+
+  function renderSlotQuotaHtml(slot) {
+    const q = slot?.quota;
+    if (!q) return '';
+    const buckets = Array.isArray(q.buckets) ? q.buckets : [];
+    if (buckets.length > 0) {
+      const rows = buckets
+        .slice(0, 4)
+        .map((b) => {
+          const pct = Math.max(0, Math.min(100, Number(b.remainingPct ?? Math.round((b.remainingFraction || 0) * 100))));
+          const cls = pct >= 50 ? 'q-high' : pct >= 20 ? 'q-mid' : 'q-low';
+          const resetStr = fmtResetCountdown(b.resetTime);
+          return `
+            <div class="quota-row" title="${esc(b.modelId)} · 剩余 ${pct}%${b.resetTime ? ` · 重置：${fmtTime(b.resetTime)}` : ''}">
+              <span class="quota-model">${esc(b.label || b.modelId)}</span>
+              <div class="quota-bar-track"><div class="quota-bar-fill ${cls}" style="width:${pct}%"></div></div>
+              <span class="quota-metrics">
+                <span class="quota-pct tabular-nums ${cls}">${pct}%</span>
+                ${resetStr ? `<span class="quota-reset">${esc(resetStr)}</span>` : ''}
+              </span>
+            </div>
+          `;
+        })
+        .join('');
+      return `
+        <div class="quota-block">
+          <div class="quota-head">
+            <span>模型配额 · ${esc(q.tierName || slot.tier || 'Code Assist')}</span>
+            <span>${fmtTime(q.updatedAt)}</span>
+          </div>
+          <div class="quota-list">${rows}</div>
+        </div>
+      `;
+    }
+    if (q.needsOAuth) {
+      return `
+        <div class="quota-block">
+          <div class="quota-hint">
+            <span>${esc(q.note || '需关联 OAuth 授权以拉取模型剩余配额')}</span>
+            <button type="button" class="quota-link-btn" onclick="openAddAccountModal('oauth')">OAuth 授权 →</button>
+          </div>
+        </div>
+      `;
+    }
+    if (q.note) {
+      return `
+        <div class="quota-block">
+          <div class="quota-hint">
+            <span>${esc(q.note)}</span>
+            <span class="quota-reset">${fmtTime(q.updatedAt)}</span>
+          </div>
+        </div>
+      `;
+    }
+    return '';
+  }
+
   function renderDesktopCards(st) {
     const grid = $('desktopCardsGrid');
     const empty = $('desktopEmpty');
@@ -681,12 +759,17 @@
               <div class="hp-bar-track">
                 <div class="hp-bar-fill ${hpCls}" style="width:${hpPct}%"></div>
               </div>
+              ${renderSlotQuotaHtml(slot)}
             </div>
 
             ${slot.note ? `<div class="acc-note">${esc(slot.note)}</div>` : ''}
 
             <div class="acc-actions">
               ${primaryBtn}
+              <button class="btn btn-glass btn-sm btn-quota-refresh" title="单独刷新该账号模型额度与订阅状态" onclick="refreshDesktopQuota('${esc(slot.id)}', this, event)">
+                <svg class="q-refresh-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span>刷额度</span>
+              </button>
               <button class="btn btn-glass btn-sm" title="保存当前正在运行的 Gemini.app 登录态到这个槽位" onclick="captureSlot('${esc(slot.id)}', event)">
                 ${pxIcon('save', 13)}
                 <span>保存当前</span>
@@ -744,11 +827,16 @@
               <div class="hp-bar-track">
                 <div class="hp-bar-fill ${slot.active ? 'hp-gem' : 'hp-gold'}" style="width:100%"></div>
               </div>
+              ${renderSlotQuotaHtml(slot)}
             </div>
             <div class="acc-actions">
               <button class="btn ${slot.active ? 'btn-gemini' : 'btn-pipe'} btn-sm btn-grow" onclick="switchCliSlot('${esc(slot.id)}', event)">
                 ${pxIcon('bolt', 14)}
                 <span>${slot.active ? '当前已生效（点此覆写）' : '一键秒切 CLI 账号'}</span>
+              </button>
+              <button class="btn btn-glass btn-sm btn-quota-refresh" title="单独刷新该 CLI 账号模型配额" onclick="refreshCliQuota('${esc(slot.id)}', this, event)">
+                <svg class="q-refresh-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span>刷额度</span>
               </button>
               <button class="btn btn-danger btn-sm" onclick="deleteCliSlot('${esc(slot.id)}', '${esc(slot.name)}')">删</button>
             </div>
@@ -1581,7 +1669,7 @@
       if (ev?.clientX) fxEngine.spawnBurst(ev.clientX, ev.clientY, 16, 'coins');
       const s = r.summary;
       toast(
-        `全部刷新完成：桌面端 ${s.desktopBound}/${s.desktopTotal} 已绑定 · CLI ${s.cliTotal} 个${s.cliRefreshed ? `（续签 ${s.cliRefreshed} 个）` : ''}`,
+        `全部刷新完成：桌面端 ${s.desktopBound}/${s.desktopTotal} 已绑定 · CLI ${s.cliTotal} 个${s.quotaRefreshed ? ` · 已刷新 ${s.quotaRefreshed} 个账号配额` : ''}`,
         'ok',
         'check'
       );
@@ -1590,6 +1678,157 @@
       toast(err.message, 'err');
     } finally {
       if (icon) icon.classList.remove('spin-anim');
+    }
+  }
+
+  // =========================================================================
+  // 6c-2. Per-Account Single Quota Refresh & GitHub Releases Auto-Updater
+  // =========================================================================
+  async function handleSingleQuotaRefresh(url, btn, ev) {
+    const ico = btn?.querySelector('.q-refresh-ico');
+    if (ico) ico.classList.add('spin-anim');
+    if (btn) btn.disabled = true;
+    try {
+      soundFX.click();
+      const r = await api(url, { method: 'POST', body: '{}' });
+      if (r.state) renderState(r.state);
+      if (r.needsOAuth) {
+        soundFX.coin();
+        toast(r.quota?.note || '该槽位尚未关联 OAuth Token，可通过「OAuth 授权」查询实时配额', 'gold', 'sparkle');
+      } else {
+        soundFX.coin();
+        bumpCombo();
+        if (ev?.clientX) fxEngine.spawnBurst(ev.clientX, ev.clientY, 14, 'coins');
+        const topBuckets = (r.quota?.buckets || [])
+          .slice(0, 2)
+          .map((b) => `${b.label} ${b.remainingPct}%`)
+          .join(' · ');
+        toast(
+          topBuckets
+            ? `额度已刷新：${topBuckets}`
+            : r.quota?.note || '账号 Token 有效，额度状态已更新',
+          'ok',
+          'check'
+        );
+      }
+    } catch (err) {
+      soundFX.bump();
+      toast(`刷新额度失败：${err.message}`, 'err');
+    } finally {
+      if (ico) ico.classList.remove('spin-anim');
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  window.refreshDesktopQuota = (slotId, btn, ev) =>
+    handleSingleQuotaRefresh(`/api/desktop/slots/${encodeURIComponent(slotId)}/refresh-quota`, btn, ev);
+
+  window.refreshCliQuota = (slotId, btn, ev) =>
+    handleSingleQuotaRefresh(`/api/cli/slots/${encodeURIComponent(slotId)}/refresh-quota`, btn, ev);
+
+  function renderUpdateModal(info) {
+    const curVer = info?.currentVersion || appState?.version || '1.2.0';
+    $('updCurrentVer').textContent = `v${curVer}`;
+    const btn = $('btnCheckUpdate');
+    const lbl = $('updateBtnLabel');
+    const badge = $('updStatusBadge');
+    const installBtn = $('btnInstallUpdate');
+
+    if (!info || !info.ok) {
+      $('updLatestVer').textContent = '检测失败';
+      badge.textContent = '网络异常';
+      badge.className = 'badge badge-orange';
+      $('updMeta').textContent = info?.error || '无法连接 GitHub Releases API';
+      $('updNotes').textContent = '请确认代理设置正常，或点击下方按钮前往 GitHub Releases 页面手动下载最新版本。';
+      installBtn.classList.add('hidden');
+      btn?.classList.remove('has-update');
+      if (lbl) lbl.textContent = `v${curVer}`;
+      return;
+    }
+
+    $('updLatestVer').textContent = `v${info.latestVersion}`;
+    if (info.hasUpdate) {
+      badge.textContent = '有新版本';
+      badge.className = 'badge badge-green';
+      btn?.classList.add('has-update');
+      if (lbl) lbl.textContent = `⬆ v${info.latestVersion}`;
+      const sizeStr = info.zipAsset?.size ? ` · 安装包 ${fmtBytes(info.zipAsset.size)}` : '';
+      $('updMeta').textContent = `${info.releaseName || `v${info.latestVersion}`} · 发布于 ${fmtTime(info.publishedAt)}${sizeStr}`;
+      $('updNotes').textContent = info.releaseNotes || '包含功能更新与体验优化。';
+      if (info.canAutoInstall) {
+        installBtn.classList.remove('hidden');
+        installBtn.disabled = updateInstalling;
+        $('btnInstallUpdateText').textContent = updateInstalling ? '正在下载校验并更新...' : `一键升级到 v${info.latestVersion}`;
+      } else {
+        installBtn.classList.add('hidden');
+      }
+    } else {
+      badge.textContent = '已是最新';
+      badge.className = 'badge badge-blue';
+      btn?.classList.remove('has-update');
+      if (lbl) lbl.textContent = `v${curVer}`;
+      $('updMeta').textContent = `当前已是 GitHub 最新正式版 · 检测于 ${fmtTime(info.checkedAt)}`;
+      $('updNotes').textContent = info.releaseNotes || '暂无更多发布说明。';
+      installBtn.classList.add('hidden');
+    }
+  }
+
+  window.checkUpdatesNow = async (force = false) => {
+    if (force) {
+      soundFX.click();
+      $('updateModal').classList.remove('hidden');
+      $('updStatusBadge').textContent = '检测中...';
+      $('updStatusBadge').className = 'badge badge-neutral';
+      $('updMeta').textContent = '正在向 GitHub Releases 查询最新版本...';
+    }
+    try {
+      const info = await api(`/api/update/check${force ? '?force=1' : ''}`);
+      latestUpdateInfo = info;
+      renderUpdateModal(info);
+      if (force) {
+        if (info.ok && info.hasUpdate) {
+          soundFX.powerup();
+          toast(`发现新版本 v${info.latestVersion}，支持一键热更新！`, 'gold', 'star');
+        } else if (info.ok) {
+          soundFX.coin();
+          toast(`当前 v${info.currentVersion} 已是最新版本`, 'ok', 'check');
+        }
+      } else if (info.ok && info.hasUpdate) {
+        toast(`发现 Gemini Tools 新版本 v${info.latestVersion}，点击顶部「⬆ v${info.latestVersion}」一键升级`, 'gold', 'star');
+      }
+    } catch (err) {
+      if (force) {
+        renderUpdateModal({ ok: false, error: err.message, currentVersion: appState?.version });
+        soundFX.bump();
+        toast(`检查更新失败：${err.message}`, 'err');
+      }
+    }
+  };
+
+  async function installUpdateNow() {
+    if (updateInstalling) return;
+    updateInstalling = true;
+    const installBtn = $('btnInstallUpdate');
+    installBtn.disabled = true;
+    $('btnInstallUpdateText').textContent = '下载校验中，请稍候...';
+    $('updStatusBadge').textContent = '升级中';
+    $('updStatusBadge').className = 'badge badge-gold';
+    try {
+      soundFX.click();
+      toast('正在下载更新包并校验 SHA-256 与签名...', 'gold', 'bolt');
+      const r = await api('/api/update/install', { method: 'POST', body: '{}' });
+      soundFX.stageClear();
+      $('btnInstallUpdateText').textContent = `已就绪，正在重启至 v${r.targetVersion}...`;
+      $('updMeta').textContent = `下载与签名校验均已通过！应用将在 2 秒后自动退出并启动 v${r.targetVersion}。`;
+      toast(`STAGE CLEAR! 正在热更新到 v${r.targetVersion} 并自动重启...`, 'ok', 'oneup');
+    } catch (err) {
+      updateInstalling = false;
+      installBtn.disabled = false;
+      $('btnInstallUpdateText').textContent = '重试一键热更新';
+      $('updStatusBadge').textContent = '升级失败';
+      $('updStatusBadge').className = 'badge badge-orange';
+      soundFX.bump();
+      toast(err.message, 'err');
     }
   }
 
@@ -1911,6 +2150,7 @@
     $('settingsModal').classList.add('hidden');
     $('addAccountModal').classList.add('hidden');
     $('sponsorModal').classList.add('hidden');
+    $('updateModal')?.classList.add('hidden');
     stopOAuthPolling();
     if (oauthUi.sessionId) {
       fetch('/api/oauth/cancel', {
@@ -1988,6 +2228,23 @@
     $('settingsModal').classList.remove('hidden');
   });
 
+  $('btnCheckUpdate').addEventListener('click', () => {
+    if (latestUpdateInfo) {
+      soundFX.click();
+      renderUpdateModal(latestUpdateInfo);
+      $('updateModal').classList.remove('hidden');
+    } else {
+      window.checkUpdatesNow(true);
+    }
+  });
+  $('btnCloseUpdateModal').addEventListener('click', closeModals);
+  $('btnRecheckUpdate').addEventListener('click', () => window.checkUpdatesNow(true));
+  $('btnOpenReleasePage').addEventListener('click', () => {
+    const url = latestUpdateInfo?.releaseUrl || 'https://github.com/IceByte0X/gemini-tools/releases';
+    window.openExternalUrl(url);
+  });
+  $('btnInstallUpdate').addEventListener('click', installUpdateNow);
+
   $('btnCloseSettings').addEventListener('click', closeModals);
   $('btnCancelSettings').addEventListener('click', closeModals);
   $('btnCloseModal').addEventListener('click', closeModals);
@@ -1999,6 +2256,7 @@
   $('settingsModal').addEventListener('click', (e) => { if (e.target === $('settingsModal')) closeModals(); });
   $('addAccountModal').addEventListener('click', (e) => { if (e.target === $('addAccountModal')) closeModals(); });
   $('sponsorModal').addEventListener('click', (e) => { if (e.target === $('sponsorModal')) closeModals(); });
+  $('updateModal').addEventListener('click', (e) => { if (e.target === $('updateModal')) closeModals(); });
 
   $('btnHeroLaunch').addEventListener('click', (e) => window.launchGeminiNow(e));
   $('btnStopGemini').addEventListener('click', stopGeminiNow);
@@ -2312,4 +2570,5 @@
   const bootPromise = refreshState().catch((err) => toast(err.message, 'err'));
   runStartupSplash(bootPromise);
   loadDoctor();
+  setTimeout(() => window.checkUpdatesNow(false), 2600);
 })();

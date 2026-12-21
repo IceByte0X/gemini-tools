@@ -542,6 +542,11 @@
           <span id="themeIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sun"/></svg></span>
         </button>
 
+        <button id="btnCheckUpdate" class="hud-icon-btn hud-update-btn" type="button" title="检查 GitHub Releases 最新版本并支持一键热更新">
+          <span class="update-dot" id="updateDot"></span>
+          <span id="updateBtnLabel">v1.2.0</span>
+        </button>
+
         <button id="btnOpenSettings" class="hud-icon-btn" type="button" title="代理环境变量与高级设置">
           <svg class="px-ico" width="15" height="15"><use href="#px-gear"/></svg>
           <span>代理设置</span>
@@ -1414,6 +1419,53 @@
             <svg class="px-ico" width="14" height="14"><use href="#px-check"/></svg>
             <span>保存代理设置</span>
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-Update Modal (GitHub Releases) -->
+  <div class="modal-backdrop hidden" id="updateModal">
+    <div class="modal-card update-modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-star"/></svg>
+          <span>版本检测与一键热更新</span>
+        </h3>
+        <button class="icon-btn" id="btnCloseUpdateModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="update-ver-banner">
+          <div class="update-ver-col">
+            <span class="update-ver-label">当前版本</span>
+            <span class="update-ver-pill mono" id="updCurrentVer">v1.2.0</span>
+          </div>
+          <span class="update-ver-arrow">→</span>
+          <div class="update-ver-col">
+            <span class="update-ver-label">GitHub 最新版</span>
+            <span class="update-ver-pill is-latest mono" id="updLatestVer">检查中...</span>
+          </div>
+          <span class="badge badge-neutral" id="updStatusBadge" style="margin-left:auto;">检测中</span>
+        </div>
+
+        <div class="muted small" id="updMeta" style="margin:10px 0 8px;">正在连接 GitHub Releases API...</div>
+        <div class="update-notes-box" id="updNotes">加载更新日志中...</div>
+
+        <div class="update-safety-note">
+          更新过程自动校验 <code>SHA256SUMS.txt</code> 与 macOS 代码签名，仅替换 <code>/Applications/Gemini Tools.app</code>，本地 <code>~/.gemini_tools</code> 账号保险库与配置完全保留。
+        </div>
+
+        <div class="modal-foot" style="justify-content:space-between;">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnRecheckUpdate">重新检测</button>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-glass btn-sm" id="btnOpenReleasePage">前往 GitHub Releases</button>
+            <button type="button" class="btn btn-gemini btn-sm sweep-shine hidden" id="btnInstallUpdate">
+              <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+              <span id="btnInstallUpdateText">一键下载并热更新</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

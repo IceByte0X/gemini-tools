@@ -210,6 +210,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "关于 Gemini Tools", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let checkUpdMenu = NSMenuItem(title: "检查更新…", action: #selector(triggerUpdateCheck), keyEquivalent: "")
+        checkUpdMenu.target = self
+        appMenu.addItem(checkUpdMenu)
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "隐藏 Gemini Tools", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(.separator())
@@ -385,6 +388,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         browserItem.target = self
         menu.addItem(browserItem)
 
+        let updateItem = NSMenuItem(title: "检查新版本更新…", action: #selector(triggerUpdateCheck), keyEquivalent: "")
+        updateItem.target = self
+        menu.addItem(updateItem)
+
         menu.addItem(.separator())
         let quitItem = NSMenuItem(title: "退出 Gemini Tools", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
@@ -417,6 +424,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     @objc private func showMainWindow() {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func triggerUpdateCheck() {
+        showMainWindow()
+        webView.evaluateJavaScript("window.checkUpdatesNow && window.checkUpdatesNow(true)", completionHandler: nil)
     }
 
     @objc private func reloadWebView() { webView.reload() }

@@ -22,6 +22,9 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const PORT = Number(process.env.GEMINI_TOOLS_PORT || 18460);
 const HOST = '127.0.0.1';
+export const APP_VERSION = '1.2.0';
+const GITHUB_REPO = 'IceByte0X/gemini-tools';
+let cachedUpdateCheck = { at: 0, data: null };
 
 const HOME = process.env.GEMINI_TOOLS_TEST_HOME || os.homedir();
 const TOOLS_HOME = path.join(HOME, '.gemini_tools');
@@ -1676,6 +1679,402 @@ export function configureLocalDevEnv({ tool, baseUrl, apiKey }) {
 }
 
 // ============================================================================
+// Per-Account Quota Refresh (Google Code Assist / Gemini CLI) & Auto-Updater
+// ============================================================================
+
+export function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/i, '').split(/[-+]/)[0].split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/i, '').split(/[-+]/)[0].split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const da = pa[i] || 0;
+    const db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+
+export function parseQuotaBuckets(rawQuota) {
+  const rawBuckets = Array.isArray(rawQuota?.buckets) ? rawQuota.buckets : [];
+  const byModel = new Map();
+  for (const b of rawBuckets) {
+    if (!b || !b.modelId || b.remainingFraction === null || b.remainingFraction === undefined) continue;
+    const frac = Math.max(0, Math.min(1, Number(b.remainingFraction)));
+    if (!Number.isFinite(frac)) continue;
+    const id = String(b.modelId);
+    const prev = byModel.get(id);
+    if (!prev || frac < prev.remainingFraction) {
+      let label = id
+        .replace(/^models\//, '')
+        .replace(/^gemini-/, '')
+        .replace(/-preview.*$/, ' (Preview)')
+        .replace(/-exp.*$/, ' (Exp)');
+      byModel.set(id, {
+        modelId: id,
+        label,
+        remainingFraction: frac,
+        remainingPct: Math.round(frac * 100),
+        resetTime: b.resetTime || null,
+        tokenType: b.tokenType || 'REQUESTS'
+      });
+    }
+  }
+  const priority = (id) => {
+    const l = id.toLowerCase();
+    if (l.includes('2.5-pro')) return 1;
+    if (l.includes('2.5-flash') && !l.includes('lite')) return 2;
+    if (l.includes('pro')) return 3;
+    if (l.includes('flash') && !l.includes('lite')) return 4;
+    return 5;
+  };
+  return [...byModel.values()].sort((x, y) => priority(x.modelId) - priority(y.modelId) || x.modelId.localeCompare(y.modelId));
+}
+
+function findOAuthCredsForAccount(cfg, { email, cliSlotId }) {
+  const normEmail = (email || '').trim().toLowerCase();
+  if (cliSlotId) {
+    const p = path.join(CLI_VAULT_DIR, cliSlotId, 'oauth_creds.json');
+    if (fs.existsSync(p)) {
+      try {
+        return { source: 'cli_vault', cliSlotId, filePath: p, creds: JSON.parse(fs.readFileSync(p, 'utf8')) };
+      } catch {
+        // ignore
+      }
+    }
+  }
+  if (normEmail) {
+    const matched = cfg.cliSlots.find((s) => (s.email || '').trim().toLowerCase() === normEmail);
+    if (matched) {
+      const p = path.join(CLI_VAULT_DIR, matched.id, 'oauth_creds.json');
+      if (fs.existsSync(p)) {
+        try {
+          return { source: 'cli_vault', cliSlotId: matched.id, filePath: p, creds: JSON.parse(fs.readFileSync(p, 'utf8')) };
+        } catch {
+          // ignore
+        }
+      }
+    }
+    const liveCli = inspectLiveCliAuth();
+    if (liveCli.loggedIn && (liveCli.email || '').trim().toLowerCase() === normEmail && fs.existsSync(GEMINI_CLI_OAUTH)) {
+      try {
+        return { source: 'live_cli', cliSlotId: null, filePath: GEMINI_CLI_OAUTH, creds: JSON.parse(fs.readFileSync(GEMINI_CLI_OAUTH, 'utf8')) };
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return null;
+}
+
+async function refreshSingleAccountQuota(cfg, { desktopSlotId = null, cliSlotId = null } = {}) {
+  const deskSlot = desktopSlotId ? cfg.desktopSlots.find((s) => s.id === desktopSlotId) : null;
+  const cliSlot = cliSlotId ? cfg.cliSlots.find((s) => s.id === cliSlotId) : null;
+  const primary = deskSlot || cliSlot;
+  if (!primary) throw new Error('未找到目标账号槽位');
+
+  const email = (primary.email || '').trim();
+  const normEmail = email.toLowerCase();
+  const matchedDesk = deskSlot || (normEmail ? cfg.desktopSlots.find((s) => (s.email || '').trim().toLowerCase() === normEmail) : null);
+  const matchedCli = cliSlot || (normEmail ? cfg.cliSlots.find((s) => (s.email || '').trim().toLowerCase() === normEmail) : null);
+
+  const found = findOAuthCredsForAccount(cfg, { email, cliSlotId: matchedCli?.id || cliSlotId });
+  if (!found || !found.creds) {
+    const snapMeta = matchedDesk ? getSlotVaultMeta(matchedDesk.id) : null;
+    const quota = {
+      updatedAt: new Date().toISOString(),
+      source: 'desktop_snapshot_only',
+      needsOAuth: true,
+      buckets: [],
+      note: snapMeta?.hasAuth
+        ? '桌面端加密快照完好；通过「OAuth 授权」关联该邮箱即可实时查询 Pro / Flash 配额百分比'
+        : '尚未绑定快照或 OAuth Token，请先完成授权绑定'
+    };
+    if (matchedDesk) matchedDesk.quota = quota;
+    saveConfig(cfg);
+    return { ok: true, needsOAuth: true, quota };
+  }
+
+  const eff = await resolveEffectiveProxy(cfg);
+  const proxyUrl = eff.enabled ? eff.url : null;
+  const strictProxy = false;
+
+  let creds = { ...found.creds };
+  let accessToken = creds.access_token || '';
+  const needsRefresh = !accessToken || !creds.expiry_date || Date.now() > Number(creds.expiry_date) - 120_000;
+
+  if (needsRefresh) {
+    if (!creds.refresh_token) {
+      throw new Error('当前凭证已过期且缺少 refresh_token，请通过「OAuth 授权」重新登录');
+    }
+    try {
+      const fresh = await exchangeRefreshTokenForAccess({
+        refreshToken: creds.refresh_token,
+        proxyUrl,
+        strictProxy
+      });
+      accessToken = fresh.access_token;
+      creds = {
+        ...creds,
+        access_token: fresh.access_token,
+        id_token: fresh.id_token || creds.id_token,
+        expiry_date: Date.now() + Number(fresh.expires_in || 3600) * 1000
+      };
+      if (found.cliSlotId) {
+        writeOAuthCredsToCliVault(found.cliSlotId, creds, email, primary.name);
+        if (cfg.activeCliSlotId === found.cliSlotId) restoreCliSlotToLive(found.cliSlotId);
+      } else if (found.source === 'live_cli') {
+        fs.writeFileSync(GEMINI_CLI_OAUTH, JSON.stringify(creds, null, 2), { mode: 0o600 });
+      }
+    } catch (err) {
+      const msg = String(err.message || '');
+      if (msg.includes('unauthorized_client')) {
+        const quota = {
+          updatedAt: new Date().toISOString(),
+          source: 'token_client_mismatch',
+          needsOAuth: true,
+          buckets: [],
+          note: '该凭证由其他客户端签发且令牌已过期，请点右上角「+ → OAuth 授权」重新授权一次即可实时查询配额'
+        };
+        if (matchedDesk) matchedDesk.quota = quota;
+        if (matchedCli) matchedCli.quota = quota;
+        saveConfig(cfg);
+        return { ok: true, needsOAuth: true, quota };
+      }
+      throw err;
+    }
+  }
+
+  const authHeaders = {
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json'
+  };
+
+  const loadRes = await curlRequest({
+    url: 'https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist',
+    method: 'POST',
+    headers: authHeaders,
+    body: {
+      metadata: {
+        ideType: 'IDE_UNSPECIFIED',
+        platform: 'PLATFORM_UNSPECIFIED',
+        pluginType: 'GEMINI'
+      }
+    },
+    proxyUrl,
+    strictProxy,
+    timeoutSec: 12
+  });
+
+  if (!loadRes.ok || !loadRes.json) {
+    const errMsg = loadRes.json?.error?.message || loadRes.stderr || `HTTP ${loadRes.httpCode}`;
+    throw new Error(`拉取账号订阅信息失败：${errMsg}`);
+  }
+
+  const projectId = loadRes.json.cloudaicompanionProject || null;
+  const rawTierName = loadRes.json.paidTier?.name || loadRes.json.currentTier?.name || '';
+  const rawTierId = loadRes.json.paidTier?.id || loadRes.json.currentTier?.id || '';
+  let detectedTier = null;
+  if (/ultra/i.test(rawTierName) || /ultra/i.test(rawTierId)) detectedTier = 'Google AI Ultra';
+  else if (/pro|g1/i.test(rawTierName) || /pro|g1/i.test(rawTierId)) detectedTier = 'Google AI Pro';
+  else if (/standard|enterprise|workspace/i.test(rawTierName) || /standard/i.test(rawTierId)) detectedTier = 'Google Workspace';
+  else if (/free/i.test(rawTierName) || /free/i.test(rawTierId)) detectedTier = 'Free';
+
+  let buckets = [];
+  if (projectId) {
+    const quotaRes = await curlRequest({
+      url: 'https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota',
+      method: 'POST',
+      headers: authHeaders,
+      body: { project: projectId },
+      proxyUrl,
+      strictProxy,
+      timeoutSec: 12
+    });
+    if (quotaRes.ok && quotaRes.json) {
+      buckets = parseQuotaBuckets(quotaRes.json);
+    }
+  }
+
+  const quota = {
+    updatedAt: new Date().toISOString(),
+    source: 'google_code_assist',
+    needsOAuth: false,
+    tierName: rawTierName || detectedTier || primary.tier || null,
+    projectId,
+    buckets,
+    note: buckets.length ? null : 'Token 有效，该账号暂无细分模型配额桶返回'
+  };
+
+  if (matchedDesk) {
+    matchedDesk.quota = quota;
+    if (detectedTier) matchedDesk.tier = detectedTier;
+  }
+  if (matchedCli) {
+    matchedCli.quota = quota;
+    if (detectedTier) matchedCli.tier = detectedTier;
+  }
+  saveConfig(cfg);
+  return { ok: true, needsOAuth: false, quota, detectedTier };
+}
+
+async function checkForUpdates(cfg, { force = false } = {}) {
+  const now = Date.now();
+  if (!force && cachedUpdateCheck.data && now - cachedUpdateCheck.at < 3600_000) {
+    return cachedUpdateCheck.data;
+  }
+  const eff = await resolveEffectiveProxy(cfg);
+  const proxyUrl = eff.enabled ? eff.url : null;
+  const res = await curlRequest({
+    url: `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': `Gemini-Tools/${APP_VERSION}`
+    },
+    proxyUrl,
+    strictProxy: false,
+    timeoutSec: 8
+  });
+
+  if (!res.ok || !res.json?.tag_name) {
+    const errMsg = res.json?.message || res.stderr || `HTTP ${res.httpCode}`;
+    return {
+      ok: false,
+      currentVersion: APP_VERSION,
+      latestVersion: null,
+      hasUpdate: false,
+      releaseUrl: `https://github.com/${GITHUB_REPO}/releases`,
+      error: `检查更新失败：${errMsg}`,
+      checkedAt: new Date().toISOString()
+    };
+  }
+
+  const rel = res.json;
+  const latestVersion = String(rel.tag_name).replace(/^v/i, '');
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x86_64';
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const pickAsset = (ext) =>
+    assets.find((a) => a.name?.endsWith(ext) && a.name.includes(arch)) ||
+    assets.find((a) => a.name?.endsWith(ext)) ||
+    null;
+
+  const zipAsset = pickAsset('.zip');
+  const dmgAsset = pickAsset('.dmg');
+  const shaAsset = assets.find((a) => a.name === 'SHA256SUMS.txt') || null;
+
+  const data = {
+    ok: true,
+    currentVersion: APP_VERSION,
+    latestVersion,
+    hasUpdate: compareSemver(latestVersion, APP_VERSION) > 0,
+    releaseUrl: rel.html_url || `https://github.com/${GITHUB_REPO}/releases`,
+    releaseName: rel.name || rel.tag_name,
+    releaseNotes: String(rel.body || '').slice(0, 4000),
+    publishedAt: rel.published_at || null,
+    zipAsset: zipAsset ? { name: zipAsset.name, url: zipAsset.browser_download_url, size: zipAsset.size } : null,
+    dmgAsset: dmgAsset ? { name: dmgAsset.name, url: dmgAsset.browser_download_url, size: dmgAsset.size } : null,
+    shaAsset: shaAsset ? { name: shaAsset.name, url: shaAsset.browser_download_url } : null,
+    canAutoInstall: Boolean(zipAsset && fs.existsSync('/Applications/Gemini Tools.app')),
+    checkedAt: new Date().toISOString()
+  };
+  cachedUpdateCheck = { at: now, data };
+  return data;
+}
+
+async function installLatestUpdate(cfg) {
+  const info = await checkForUpdates(cfg, { force: true });
+  if (!info.ok) throw new Error(info.error || '无法连接 GitHub Releases');
+  if (!info.hasUpdate) throw new Error(`当前已是最新版本 v${APP_VERSION}`);
+  if (!info.zipAsset?.url) throw new Error('该 Release 未包含可自动安装的 .zip 包，请前往 GitHub 下载 .dmg');
+
+  const eff = await resolveEffectiveProxy(cfg);
+  const proxyArgs = eff.enabled && eff.url ? ['-x', eff.url] : [];
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemini-tools-update-'));
+  const zipPath = path.join(workDir, info.zipAsset.name);
+  const extractDir = path.join(workDir, 'extracted');
+  fs.mkdirSync(extractDir, { recursive: true });
+
+  const downloadFile = async (url, dst) => {
+    let r = await execSafe('/usr/bin/curl', ['-fsSL', '--max-time', '90', ...proxyArgs, '-o', dst, url], 95_000);
+    if (!r.ok && proxyArgs.length) {
+      r = await execSafe('/usr/bin/curl', ['-fsSL', '--max-time', '90', '--noproxy', '*', '-o', dst, url], 95_000);
+    }
+    if (!r.ok) throw new Error(`下载更新失败：${r.stderr || '网络错误'}`);
+  };
+
+  await downloadFile(info.zipAsset.url, zipPath);
+
+  // Verify SHA-256 against SHA256SUMS.txt if published
+  if (info.shaAsset?.url) {
+    const shaPath = path.join(workDir, 'SHA256SUMS.txt');
+    await downloadFile(info.shaAsset.url, shaPath);
+    const shaText = fs.readFileSync(shaPath, 'utf8');
+    const matchLine = shaText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.endsWith(info.zipAsset.name));
+    if (matchLine) {
+      const expected = matchLine.split(/\s+/)[0].toLowerCase();
+      const actual = crypto.createHash('sha256').update(fs.readFileSync(zipPath)).digest('hex').toLowerCase();
+      if (expected !== actual) {
+        safeRm(workDir);
+        throw new Error('更新包 SHA-256 校验失败，已中止安装以保证安全');
+      }
+    }
+  }
+
+  const unzip = await execSafe('/usr/bin/ditto', ['-x', '-k', zipPath, extractDir], 30_000);
+  if (!unzip.ok) {
+    safeRm(workDir);
+    throw new Error(`解压更新包失败：${unzip.stderr}`);
+  }
+
+  const newApp = path.join(extractDir, 'Gemini Tools.app');
+  if (!fs.existsSync(newApp)) {
+    safeRm(workDir);
+    throw new Error('更新包中未找到 Gemini Tools.app');
+  }
+
+  const verify = await execSafe('/usr/bin/codesign', ['--verify', '--deep', '--strict', newApp], 10_000);
+  if (!verify.ok) {
+    safeRm(workDir);
+    throw new Error('更新包签名校验未通过，已中止安装');
+  }
+
+  // Spawn detached handoff script so current app can quit cleanly while swapping /Applications/Gemini Tools.app
+  const scriptPath = path.join(workDir, 'apply-update.sh');
+  const scriptBody = `#!/bin/sh
+sleep 1.2
+osascript -e 'tell application "Gemini Tools" to quit' >/dev/null 2>&1 || true
+pkill -x "GeminiTools" >/dev/null 2>&1 || true
+pkill -f "Gemini Tools.app/Contents/Resources/server.mjs" >/dev/null 2>&1 || true
+sleep 1
+BACKUP_APP="${workDir}/Gemini Tools.app.bak"
+if [ -d "/Applications/Gemini Tools.app" ]; then
+  mv "/Applications/Gemini Tools.app" "$BACKUP_APP" || exit 1
+fi
+if cp -R "${newApp}" "/Applications/Gemini Tools.app"; then
+  xattr -dr com.apple.quarantine "/Applications/Gemini Tools.app" >/dev/null 2>&1 || true
+  open "/Applications/Gemini Tools.app"
+  rm -rf "${workDir}"
+else
+  if [ -d "$BACKUP_APP" ]; then
+    mv "$BACKUP_APP" "/Applications/Gemini Tools.app" >/dev/null 2>&1 || true
+  fi
+  exit 1
+fi
+`;
+  fs.writeFileSync(scriptPath, scriptBody, { mode: 0o700 });
+  const child = spawn('/bin/sh', [scriptPath], { detached: true, stdio: 'ignore' });
+  child.unref();
+
+  return {
+    ok: true,
+    targetVersion: info.latestVersion,
+    relaunching: true
+  };
+}
+
+// ============================================================================
 // Antigravity Tools Read-Only Account Directory Reader
 // ============================================================================
 
@@ -1905,7 +2304,7 @@ async function buildState() {
   const oauthClient = discoverGeminiCliOAuthClient();
   return {
     appName: 'Gemini Tools',
-    version: '1.1.0',
+    version: APP_VERSION,
     port: PORT,
     busy: operationLock,
     proxy: cfg.proxy,
@@ -2339,32 +2738,29 @@ async function handleApi(req, res, pathname) {
     const body = await readJsonBody(req);
     const cfg = loadConfig();
     let cliRefreshed = 0;
-    if (body.refreshCliTokens) {
-      const eff = await resolveEffectiveProxy(cfg);
+    let quotaRefreshed = 0;
+    const seenEmails = new Set();
+
+    if (body.refreshCliTokens !== false) {
       for (const slot of cfg.cliSlots) {
-        const oauthPath = path.join(CLI_VAULT_DIR, slot.id, 'oauth_creds.json');
-        if (!fs.existsSync(oauthPath)) continue;
+        const key = (slot.email || slot.id).toLowerCase();
+        seenEmails.add(key);
         try {
-          const creds = JSON.parse(fs.readFileSync(oauthPath, 'utf8'));
-          const nearExpiry = !creds.expiry_date || Date.now() > Number(creds.expiry_date) - 5 * 60 * 1000;
-          if (creds.refresh_token && nearExpiry) {
-            const fresh = await exchangeRefreshTokenForAccess({
-              refreshToken: creds.refresh_token,
-              proxyUrl: eff.enabled ? eff.url : null,
-              strictProxy: false
-            });
-            const merged = {
-              ...creds,
-              access_token: fresh.access_token,
-              id_token: fresh.id_token || creds.id_token,
-              expiry_date: Date.now() + Number(fresh.expires_in || 3600) * 1000
-            };
-            writeOAuthCredsToCliVault(slot.id, merged, slot.email, slot.name);
-            if (cfg.activeCliSlotId === slot.id) restoreCliSlotToLive(slot.id);
-            cliRefreshed += 1;
-          }
+          const qr = await refreshSingleAccountQuota(cfg, { cliSlotId: slot.id });
+          if (qr.ok && !qr.needsOAuth) quotaRefreshed += 1;
+          cliRefreshed += 1;
         } catch {
-          // skip individual refresh errors so other accounts still complete
+          // continue refreshing other accounts
+        }
+      }
+      for (const slot of cfg.desktopSlots) {
+        const key = (slot.email || slot.id).toLowerCase();
+        if (seenEmails.has(key)) continue;
+        try {
+          const qr = await refreshSingleAccountQuota(cfg, { desktopSlotId: slot.id });
+          if (qr.ok && !qr.needsOAuth) quotaRefreshed += 1;
+        } catch {
+          // continue
         }
       }
     }
@@ -2377,11 +2773,44 @@ async function handleApi(req, res, pathname) {
         desktopBound: boundCount,
         cliTotal: state.geminiCli.slots.length,
         cliRefreshed,
+        quotaRefreshed,
         proxyResolverEnabled: Boolean(state.geminiApp?.proxyResolver?.enabled),
         refreshedAt: new Date().toISOString()
       },
       state
     });
+  }
+
+  // --- Per-Account Single Quota Refresh ---
+  const deskQuotaMatch = pathname.match(/^\/api\/desktop\/slots\/([^/]+)\/refresh-quota$/);
+  if (deskQuotaMatch && method === 'POST') {
+    const slotId = decodeURIComponent(deskQuotaMatch[1]);
+    const cfg = loadConfig();
+    const result = await refreshSingleAccountQuota(cfg, { desktopSlotId: slotId });
+    return sendJson(res, 200, { ok: true, ...result, state: await buildState() });
+  }
+
+  const cliQuotaMatch = pathname.match(/^\/api\/cli\/slots\/([^/]+)\/refresh-quota$/);
+  if (cliQuotaMatch && method === 'POST') {
+    const slotId = decodeURIComponent(cliQuotaMatch[1]);
+    const cfg = loadConfig();
+    const result = await refreshSingleAccountQuota(cfg, { cliSlotId: slotId });
+    return sendJson(res, 200, { ok: true, ...result, state: await buildState() });
+  }
+
+  // --- Auto-Update Check & One-Click Install (GitHub Releases) ---
+  if (method === 'GET' && pathname === '/api/update/check') {
+    const u = new URL(req.url || '/', `http://${HOST}:${PORT}`);
+    const force = u.searchParams.get('force') === '1';
+    const cfg = loadConfig();
+    const result = await checkForUpdates(cfg, { force });
+    return sendJson(res, 200, result);
+  }
+
+  if (method === 'POST' && pathname === '/api/update/install') {
+    const cfg = loadConfig();
+    const result = await withLock(() => installLatestUpdate(cfg));
+    return sendJson(res, 200, result);
   }
 
   // --- Relay / Partner Promotion & Reserved Ad Slots (Screenshot 4: 中转站) ---

@@ -87,6 +87,23 @@ async function main() {
   assert.equal(claims.email, 'pro1@gmail.com');
   assert.equal(claims.name, 'Pro One');
 
+  // 3b. Unit tests: semver comparator & quota bucket parser
+  assert.equal(mod.compareSemver('1.2.0', '1.1.0'), 1);
+  assert.equal(mod.compareSemver('v1.2.0', '1.2.0'), 0);
+  assert.equal(mod.compareSemver('1.1.9', '1.2.0'), -1);
+  const parsedBuckets = mod.parseQuotaBuckets({
+    buckets: [
+      { modelId: 'gemini-2.5-flash', remainingFraction: 0.92, resetTime: '2026-12-22T00:00:00Z' },
+      { modelId: 'gemini-2.5-pro', remainingFraction: 0.65, resetTime: '2026-12-22T01:00:00Z' },
+      { modelId: 'gemini-2.5-pro', remainingFraction: 0.40, resetTime: '2026-12-22T01:00:00Z' }
+    ]
+  });
+  assert.equal(parsedBuckets.length, 2);
+  assert.equal(parsedBuckets[0].modelId, 'gemini-2.5-pro');
+  assert.equal(parsedBuckets[0].remainingPct, 40);
+  assert.equal(parsedBuckets[1].modelId, 'gemini-2.5-flash');
+  assert.equal(parsedBuckets[1].remainingPct, 92);
+
   // 4. Setup mock Antigravity Tools directory (metadata only) + mock Gemini CLI creds
   const agyDir = path.join(testHome, '.antigravity_tools');
   fs.mkdirSync(path.join(agyDir, 'accounts'), { recursive: true });
@@ -240,7 +257,25 @@ async function main() {
     const keyDel = await req(port, `/api/relay/keys/${keyAdd.data.key.id}`, { method: 'DELETE' });
     assert.equal(keyDel.data.state.relay.keys.length, 0);
 
-    console.log('ALL TESTS PASSED (scutil proxy, log parser, sys_preferences, JWT decode, Antigravity import, Desktop CRUD, CLI vault switch, Refresh All, Relay/Ad Slots & Dev Env Sync)');
+    // Per-account single quota refresh on an unbound desktop slot returns needsOAuth cleanly
+    const unboundSlot = impJson.data.state.desktopSlots.find((s) => s.email === 'imp3@gmail.com');
+    assert.ok(unboundSlot);
+    const singleQuota = await req(port, `/api/desktop/slots/${unboundSlot.id}/refresh-quota`, {
+      method: 'POST',
+      body: '{}'
+    });
+    assert.equal(singleQuota.status, 200);
+    assert.equal(singleQuota.data.ok, true);
+    assert.equal(singleQuota.data.needsOAuth, true);
+    assert.equal(singleQuota.data.quota.source, 'desktop_snapshot_only');
+
+    // Update check endpoint always returns structured metadata
+    const updCheck = await req(port, '/api/update/check');
+    assert.equal(updCheck.status, 200);
+    assert.equal(updCheck.data.currentVersion, '1.2.0');
+    assert.ok(updCheck.data.releaseUrl.includes('IceByte0X/gemini-tools'));
+
+    console.log('ALL TESTS PASSED (scutil proxy, log parser, sys_preferences, JWT decode, semver & quota parser, Antigravity import, Desktop CRUD, CLI vault switch, per-account quota refresh, update check, Refresh All, Relay/Ad Slots & Dev Env Sync)');
   } finally {
     server.close();
     fs.rmSync(testHome, { recursive: true, force: true });

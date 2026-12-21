@@ -64,8 +64,12 @@
   - **OAuth 授权**：支持个人账号与企业/GCP 分类、独立代理节点与严格代理模式开关，启动本地回调服务生成可复制的 Google OAuth 链接，完成授权后自动换取 Token 并同步建档。
   - **Refresh Token 导入**：支持单条或批量 `1//...` Refresh Token 通过指定代理校验并拉取邮箱，支持以 `--refresh_token=` 拉起桌面端。
   - **从数据库导入**：支持一键捕获当前已登录的 `Gemini.app`、只读勾选导入本地 `Antigravity Tools` 账号名录（绝不复制原 Token）、捕获 `~/.gemini` 以及 JSON 名录导入导出。
-- **Gemini CLI 多账号管理（`~/.gemini`）**
+- **Gemini CLI 多账号管理与单账号额度刷新（`~/.gemini`）**
   - 管理多套 `~/.gemini/oauth_creds.json` 与 `google_accounts.json` 快照，支持后台自动刷新与点击即切，无需重启终端。
+  - 每张桌面端与 CLI 账号卡片均提供独立「刷额度」按钮，针对已关联 OAuth 的账号实时拉取 Google Code Assist 模型剩余百分比（如 `2.5-pro` / `2.5-flash`）与重置倒计时。
+- **GitHub Releases 自动检测更新与一键热更新（v1.2.0+）**
+  - 启动时静默检查 GitHub Releases 最新版本，顶部 HUD 与 macOS 菜单栏均支持手动「检查更新」。
+  - 发现新版本后支持应用内一键下载 `.zip`、校验 `SHA256SUMS.txt` 与签名并热替换 `/Applications/Gemini Tools.app`，本地 `~/.gemini_tools` 账号库与设置零丢失。
 - **登录体检与网络管道视图（Warp-Pipe Network Doctor）**
   - 实时探测 `EnableProxyResolver` 状态、Clash 系统代理、Tailscale DNS 抢占、直连 IPv6 `curl 35` 与 `gemini.google.com` 连通性，并提供全部可逆的一键修复选项。
 - **中转站与可配置推广位**
@@ -81,7 +85,7 @@
 
 ### 方式一：直接下载 Release 安装包（推荐）
 
-前往 [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases) 下载 `Gemini-Tools-v1.1.0-macOS-arm64.dmg`，打开后将 **Gemini Tools.app** 拖入 **Applications** 即可。
+前往 [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases) 下载最新版 `Gemini-Tools-v1.2.0-macOS-arm64.dmg`，打开后将 **Gemini Tools.app** 拖入 **Applications** 即可（安装 `v1.2.0` 及以上版本后，后续发布新版本均可在应用内自动收到提示并一键升级）。
 
 > 由于开源构建采用本地 ad-hoc 签名（未经过 Apple 公证），首次打开如遇到系统安全提示，在终端执行一次即可：
 > ```bash

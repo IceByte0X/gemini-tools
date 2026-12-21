@@ -50,7 +50,8 @@ Inspecting `~/Library/Caches/com.google.GeminiMacOS/Logs/diagnostic*.log` reveal
   - **OAuth 2.0**: Personal / Enterprise account classification, per-flow proxy node & strict proxy mode toggle, local loopback callback listener with copyable Google authorization URL.
   - **Refresh Token**: Single or batch `1//...` token import & verification via selected proxy, plus optional `--refresh_token=` desktop bootstrap.
   - **Local / Database Import**: One-click capture of currently signed-in `Gemini.app`, read-only metadata checklist import from Antigravity Tools (no token copying), `~/.gemini` capture, and JSON directory backup/restore.
-- **Gemini CLI Vault (`~/.gemini`)**: Instant switching of `~/.gemini/oauth_creds.json` and `google_accounts.json` with auto-refresh support and zero terminal restarts.
+- **Gemini CLI Vault & Per-Account Quota Refresh (`~/.gemini`)**: Instant switching of `~/.gemini/oauth_creds.json` and `google_accounts.json` with zero terminal restarts, plus a dedicated per-account quota refresh button on every Desktop & CLI card displaying live model remaining percentages (`2.5-pro`, `2.5-flash`) and reset countdowns for OAuth-linked accounts.
+- **Built-in GitHub Releases Auto-Updater (v1.2.0+)**: Silently checks GitHub Releases on launch, highlights new releases in the HUD and macOS menu bar, and performs one-click in-app updates with `SHA256SUMS.txt` & `codesign` verification while preserving `~/.gemini_tools/`.
 - **Warp-Pipe Network Doctor**: Live checks for `EnableProxyResolver`, Clash system proxy, Tailscale DNS precedence, IPv6 `curl 35`, and `gemini.google.com` TLS health, with reversible one-click fixes and a built-in diagnostic log viewer.
 - **Relay Hub & Customizable Ad/Sponsor Slots**: Save multiple OpenAI / One-API / New-API compatible relay keys, query live remaining quota & `/v1/models`, sync local configs for **Gemini CLI**, **Claude Code**, and **Codex** (with automatic backups), and configure custom sponsor banners or reserved partner slots right from the UI.
 
@@ -60,7 +61,7 @@ Inspecting `~/Library/Caches/com.google.GeminiMacOS/Logs/diagnostic*.log` reveal
 
 ### Option 1: Prebuilt `.dmg` (Recommended)
 
-Download `Gemini-Tools-v1.1.0-macOS-arm64.dmg` from [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases), open it, and drag **Gemini Tools.app** into **Applications**.
+Download `Gemini-Tools-v1.2.0-macOS-arm64.dmg` from [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases), open it, and drag **Gemini Tools.app** into **Applications**. Starting with `v1.2.0`, future updates notify you automatically inside the app with one-click installation.
 
 > Because the bundle is ad-hoc signed rather than Apple-notarized, macOS Gatekeeper may warn on first launch. Run once if needed:
 > ```bash
