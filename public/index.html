@@ -1,0 +1,1441 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-motion="full" data-font="pixel">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Tools · Google Pro 街机多账号控制台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Custom 16x16 Mario-Style Pixel-Art SVG Icon Sprite Sheet (Zero OS Emojis) -->
+  <svg id="pxSpriteSheet" class="px-sprite-sheet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <!-- Official 4-Color Google Gemini Pixel Sparkle (Red top, Yellow left, Green bottom, Blue right) -->
+      <symbol id="px-gemini" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <!-- Top Red Tip (#EA4335) -->
+        <rect x="7" y="1" width="2" height="2" fill="#ea4335"/>
+        <rect x="6" y="3" width="3" height="2" fill="#ea4335"/>
+        <rect x="9" y="3" width="1" height="2" fill="#d94645"/>
+        <!-- Top-Left Orange Transition & Left Yellow Tip (#FBBC05) -->
+        <rect x="5" y="5" width="2" height="2" fill="#fa7b17"/>
+        <rect x="1" y="7" width="3" height="2" fill="#fbbc05"/>
+        <rect x="4" y="6" width="2" height="4" fill="#fbbc05"/>
+        <rect x="6" y="5" width="2" height="2" fill="#f59e0b"/>
+        <!-- Bottom-Left Lime & Bottom Green Tip (#34A853) -->
+        <rect x="5" y="9" width="2" height="2" fill="#84cc16"/>
+        <rect x="6" y="11" width="3" height="2" fill="#34a853"/>
+        <rect x="7" y="13" width="2" height="2" fill="#1e8e3e"/>
+        <!-- Right & Center-Right Google Blue (#4285F4) -->
+        <rect x="8" y="5" width="3" height="6" fill="#4285f4"/>
+        <rect x="6" y="7" width="3" height="2" fill="#5c9bff"/>
+        <rect x="11" y="6" width="1" height="4" fill="#4285f4"/>
+        <rect x="12" y="7" width="3" height="2" fill="#1a73e8"/>
+        <rect x="9" y="11" width="1" height="2" fill="#22a565"/>
+      </symbol>
+
+      <!-- Coin: Golden Mario Coin -->
+      <symbol id="px-coin" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#78350f"/>
+        <rect x="4" y="2" width="1" height="1" fill="#78350f"/><rect x="11" y="2" width="1" height="1" fill="#78350f"/>
+        <rect x="3" y="3" width="1" height="10" fill="#78350f"/><rect x="12" y="3" width="1" height="10" fill="#78350f"/>
+        <rect x="4" y="13" width="1" height="1" fill="#78350f"/><rect x="11" y="13" width="1" height="1" fill="#78350f"/>
+        <rect x="5" y="14" width="6" height="1" fill="#78350f"/>
+        <rect x="5" y="2" width="6" height="12" fill="#facc15"/>
+        <rect x="4" y="3" width="8" height="10" fill="#facc15"/>
+        <rect x="10" y="3" width="2" height="10" fill="#d97706"/>
+        <rect x="5" y="13" width="6" height="1" fill="#d97706"/>
+        <rect x="5" y="3" width="2" height="2" fill="#fef9c3"/>
+        <rect x="7" y="4" width="2" height="8" fill="#b45309"/>
+        <rect x="7" y="4" width="1" height="7" fill="#fef08a"/>
+      </symbol>
+
+      <!-- Star: Super Star with pixel eyes -->
+      <symbol id="px-star" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="1" fill="#78350f"/>
+        <rect x="6" y="2" width="1" height="2" fill="#78350f"/><rect x="9" y="2" width="1" height="2" fill="#78350f"/>
+        <rect x="1" y="5" width="5" height="1" fill="#78350f"/><rect x="10" y="5" width="5" height="1" fill="#78350f"/>
+        <rect x="1" y="6" width="1" height="2" fill="#78350f"/><rect x="14" y="6" width="1" height="2" fill="#78350f"/>
+        <rect x="2" y="8" width="2" height="1" fill="#78350f"/><rect x="12" y="8" width="2" height="1" fill="#78350f"/>
+        <rect x="3" y="9" width="1" height="2" fill="#78350f"/><rect x="12" y="9" width="1" height="2" fill="#78350f"/>
+        <rect x="2" y="11" width="1" height="3" fill="#78350f"/><rect x="13" y="11" width="1" height="3" fill="#78350f"/>
+        <rect x="3" y="14" width="3" height="1" fill="#78350f"/><rect x="10" y="14" width="3" height="1" fill="#78350f"/>
+        <rect x="6" y="12" width="4" height="1" fill="#78350f"/>
+        <rect x="7" y="2" width="2" height="4" fill="#fde047"/>
+        <rect x="6" y="4" width="4" height="2" fill="#fde047"/>
+        <rect x="2" y="6" width="12" height="2" fill="#fde047"/>
+        <rect x="4" y="8" width="8" height="4" fill="#facc15"/>
+        <rect x="3" y="11" width="3" height="3" fill="#f59e0b"/>
+        <rect x="10" y="11" width="3" height="3" fill="#f59e0b"/>
+        <rect x="7" y="3" width="1" height="2" fill="#fef9c3"/>
+        <rect x="3" y="6" width="2" height="1" fill="#fef9c3"/>
+        <rect x="6" y="7" width="1" height="3" fill="#1e1b18"/>
+        <rect x="9" y="7" width="1" height="3" fill="#1e1b18"/>
+      </symbol>
+
+      <!-- Super Mushroom -->
+      <symbol id="px-mushroom" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#450a0a"/>
+        <rect x="3" y="2" width="2" height="1" fill="#450a0a"/><rect x="11" y="2" width="2" height="1" fill="#450a0a"/>
+        <rect x="2" y="3" width="1" height="2" fill="#450a0a"/><rect x="13" y="3" width="1" height="2" fill="#450a0a"/>
+        <rect x="1" y="5" width="1" height="5" fill="#450a0a"/><rect x="14" y="5" width="1" height="5" fill="#450a0a"/>
+        <rect x="2" y="10" width="12" height="1" fill="#450a0a"/>
+        <rect x="5" y="2" width="6" height="8" fill="#ef4444"/>
+        <rect x="3" y="3" width="10" height="7" fill="#ef4444"/>
+        <rect x="2" y="5" width="12" height="5" fill="#dc2626"/>
+        <rect x="6" y="3" width="4" height="3" fill="#fffbeb"/>
+        <rect x="2" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="12" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="4" y="11" width="1" height="3" fill="#450a0a"/><rect x="11" y="11" width="1" height="3" fill="#450a0a"/>
+        <rect x="5" y="14" width="6" height="1" fill="#450a0a"/>
+        <rect x="5" y="11" width="6" height="3" fill="#fef3c7"/>
+        <rect x="6" y="11" width="1" height="2" fill="#1e1b18"/>
+        <rect x="9" y="11" width="1" height="2" fill="#1e1b18"/>
+      </symbol>
+
+      <!-- 1-UP Green Mushroom -->
+      <symbol id="px-oneup" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#052e16"/>
+        <rect x="3" y="2" width="2" height="1" fill="#052e16"/><rect x="11" y="2" width="2" height="1" fill="#052e16"/>
+        <rect x="2" y="3" width="1" height="2" fill="#052e16"/><rect x="13" y="3" width="1" height="2" fill="#052e16"/>
+        <rect x="1" y="5" width="1" height="5" fill="#052e16"/><rect x="14" y="5" width="1" height="5" fill="#052e16"/>
+        <rect x="2" y="10" width="12" height="1" fill="#052e16"/>
+        <rect x="5" y="2" width="6" height="8" fill="#22c55e"/>
+        <rect x="3" y="3" width="10" height="7" fill="#22c55e"/>
+        <rect x="2" y="5" width="12" height="5" fill="#16a34a"/>
+        <rect x="6" y="3" width="4" height="3" fill="#f0fdf4"/>
+        <rect x="2" y="6" width="2" height="3" fill="#f0fdf4"/>
+        <rect x="12" y="6" width="2" height="3" fill="#f0fdf4"/>
+        <rect x="4" y="11" width="1" height="3" fill="#052e16"/><rect x="11" y="11" width="1" height="3" fill="#052e16"/>
+        <rect x="5" y="14" width="6" height="1" fill="#052e16"/>
+        <rect x="5" y="11" width="6" height="3" fill="#fef3c7"/>
+        <rect x="6" y="11" width="1" height="2" fill="#1e1b18"/>
+        <rect x="9" y="11" width="1" height="2" fill="#1e1b18"/>
+      </symbol>
+
+      <!-- Glossy Green Warp Pipe -->
+      <symbol id="px-pipe" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="2" width="14" height="5" fill="#14532d"/>
+        <rect x="2" y="3" width="12" height="3" fill="#22c55e"/>
+        <rect x="3" y="3" width="3" height="3" fill="#86efac"/>
+        <rect x="11" y="3" width="3" height="3" fill="#15803d"/>
+        <rect x="2" y="7" width="12" height="8" fill="#14532d"/>
+        <rect x="3" y="7" width="10" height="7" fill="#22c55e"/>
+        <rect x="4" y="7" width="2" height="7" fill="#86efac"/>
+        <rect x="10" y="7" width="3" height="7" fill="#15803d"/>
+      </symbol>
+
+      <!-- Golden Pixel Padlock / Gate -->
+      <symbol id="px-gate" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="6" height="1" fill="#334155"/>
+        <rect x="4" y="2" width="2" height="5" fill="#94a3b8"/>
+        <rect x="10" y="2" width="2" height="5" fill="#64748b"/>
+        <rect x="5" y="2" width="6" height="1" fill="#e2e8f0"/>
+        <rect x="2" y="6" width="12" height="9" fill="#78350f"/>
+        <rect x="3" y="7" width="10" height="7" fill="#facc15"/>
+        <rect x="3" y="7" width="10" height="2" fill="#fef08a"/>
+        <rect x="11" y="8" width="2" height="6" fill="#d97706"/>
+        <rect x="7" y="9" width="2" height="4" fill="#451a03"/>
+      </symbol>
+
+      <!-- Emerald Radar Dish -->
+      <symbol id="px-radar" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="8" y="2" width="3" height="1" fill="#22c55e"/>
+        <rect x="11" y="3" width="1" height="1" fill="#22c55e"/>
+        <rect x="12" y="4" width="1" height="3" fill="#22c55e"/>
+        <rect x="8" y="4" width="2" height="1" fill="#4ade80"/>
+        <rect x="10" y="5" width="1" height="2" fill="#4ade80"/>
+        <rect x="3" y="4" width="2" height="2" fill="#0f766e"/>
+        <rect x="4" y="6" width="3" height="2" fill="#14b8a6"/>
+        <rect x="5" y="8" width="4" height="2" fill="#14b8a6"/>
+        <rect x="7" y="9" width="3" height="2" fill="#0f766e"/>
+        <rect x="7" y="6" width="2" height="2" fill="#fde047"/>
+        <rect x="5" y="11" width="2" height="3" fill="#334155"/>
+        <rect x="3" y="13" width="6" height="2" fill="#1e293b"/>
+      </symbol>
+
+      <!-- Golden Wrench -->
+      <symbol id="px-wrench" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="9" y="2" width="4" height="2" fill="#f59e0b"/>
+        <rect x="8" y="3" width="2" height="4" fill="#fbbf24"/>
+        <rect x="12" y="3" width="2" height="3" fill="#b45309"/>
+        <rect x="10" y="5" width="3" height="2" fill="#f59e0b"/>
+        <rect x="7" y="6" width="3" height="2" fill="#d97706"/>
+        <rect x="5" y="8" width="3" height="2" fill="#fbbf24"/>
+        <rect x="3" y="10" width="3" height="2" fill="#f59e0b"/>
+        <rect x="2" y="11" width="3" height="3" fill="#b45309"/>
+        <rect x="3" y="12" width="1" height="1" fill="#fef08a"/>
+      </symbol>
+
+      <!-- Mario Castle -->
+      <symbol id="px-castle" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="1" height="3" fill="#94a3b8"/>
+        <rect x="8" y="1" width="3" height="2" fill="#ef4444"/>
+        <rect x="2" y="4" width="2" height="2" fill="#d97706"/>
+        <rect x="6" y="4" width="4" height="2" fill="#d97706"/>
+        <rect x="12" y="4" width="2" height="2" fill="#d97706"/>
+        <rect x="2" y="6" width="12" height="9" fill="#ea580c"/>
+        <rect x="2" y="6" width="12" height="1" fill="#fdba74"/>
+        <rect x="3" y="8" width="2" height="2" fill="#431407"/>
+        <rect x="11" y="8" width="2" height="2" fill="#431407"/>
+        <rect x="6" y="10" width="4" height="5" fill="#291408"/>
+        <rect x="7" y="9" width="2" height="1" fill="#291408"/>
+      </symbol>
+
+      <!-- Golden Crown -->
+      <symbol id="px-crown" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="4" width="2" height="8" fill="#f59e0b"/>
+        <rect x="7" y="3" width="2" height="9" fill="#facc15"/>
+        <rect x="12" y="4" width="2" height="8" fill="#f59e0b"/>
+        <rect x="2" y="8" width="12" height="5" fill="#facc15"/>
+        <rect x="2" y="11" width="12" height="2" fill="#b45309"/>
+        <rect x="7" y="9" width="2" height="2" fill="#ef4444"/>
+        <rect x="4" y="9" width="1" height="1" fill="#22c55e"/>
+        <rect x="11" y="9" width="1" height="1" fill="#38bdf8"/>
+      </symbol>
+
+      <!-- Pixel Log Scroll -->
+      <symbol id="px-scroll" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="2" width="10" height="12" fill="#fef3c7"/>
+        <rect x="2" y="2" width="12" height="2" fill="#d97706"/>
+        <rect x="2" y="12" width="12" height="2" fill="#b45309"/>
+        <rect x="3" y="4" width="1" height="8" fill="#92400e"/>
+        <rect x="12" y="4" width="1" height="8" fill="#92400e"/>
+        <rect x="5" y="6" width="6" height="1" fill="#78350f"/>
+        <rect x="5" y="8" width="5" height="1" fill="#78350f"/>
+        <rect x="5" y="10" width="4" height="1" fill="#d97706"/>
+      </symbol>
+
+      <!-- Pixel Goomba Enemy (curl 35 monster!) -->
+      <symbol id="px-goomba" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="2" width="6" height="2" fill="#9a3412"/>
+        <rect x="3" y="4" width="10" height="3" fill="#b45309"/>
+        <rect x="2" y="7" width="12" height="4" fill="#92400e"/>
+        <rect x="4" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="10" y="6" width="2" height="3" fill="#fffbeb"/>
+        <rect x="5" y="7" width="1" height="2" fill="#1e1b18"/>
+        <rect x="10" y="7" width="1" height="2" fill="#1e1b18"/>
+        <rect x="4" y="5" width="3" height="1" fill="#1e1b18"/>
+        <rect x="9" y="5" width="3" height="1" fill="#1e1b18"/>
+        <rect x="5" y="11" width="6" height="2" fill="#fde68a"/>
+        <rect x="3" y="13" width="4" height="2" fill="#451a03"/>
+        <rect x="9" y="13" width="4" height="2" fill="#451a03"/>
+      </symbol>
+
+      <!-- Retro Speaker ON / OFF -->
+      <symbol id="px-sound-on" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="6" width="3" height="4" fill="currentColor"/>
+        <rect x="5" y="4" width="2" height="8" fill="currentColor"/>
+        <rect x="7" y="3" width="2" height="10" fill="currentColor"/>
+        <rect x="11" y="5" width="1" height="6" fill="#f59e0b"/>
+        <rect x="13" y="3" width="1" height="10" fill="#22c55e"/>
+      </symbol>
+      <symbol id="px-sound-off" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="6" width="3" height="4" fill="currentColor"/>
+        <rect x="5" y="4" width="2" height="8" fill="currentColor"/>
+        <rect x="7" y="3" width="2" height="10" fill="currentColor"/>
+        <rect x="10" y="5" width="1" height="1" fill="#ef4444"/>
+        <rect x="11" y="6" width="1" height="1" fill="#ef4444"/>
+        <rect x="12" y="7" width="1" height="2" fill="#ef4444"/>
+        <rect x="13" y="5" width="1" height="1" fill="#ef4444"/>
+        <rect x="12" y="6" width="1" height="1" fill="#ef4444"/>
+        <rect x="11" y="9" width="1" height="1" fill="#ef4444"/>
+        <rect x="10" y="10" width="1" height="1" fill="#ef4444"/>
+        <rect x="13" y="10" width="1" height="1" fill="#ef4444"/>
+        <rect x="12" y="9" width="1" height="1" fill="#ef4444"/>
+      </symbol>
+
+      <!-- Sun / Moon / Sparkle / Bolt / Gear / Font / Import / Save / Check / Cross / Flag / Brick -->
+      <symbol id="px-sun" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="2" fill="#f59e0b"/>
+        <rect x="7" y="13" width="2" height="2" fill="#f59e0b"/>
+        <rect x="1" y="7" width="2" height="2" fill="#f59e0b"/>
+        <rect x="13" y="7" width="2" height="2" fill="#f59e0b"/>
+        <rect x="3" y="3" width="2" height="2" fill="#fbbf24"/>
+        <rect x="11" y="3" width="2" height="2" fill="#fbbf24"/>
+        <rect x="3" y="11" width="2" height="2" fill="#fbbf24"/>
+        <rect x="11" y="11" width="2" height="2" fill="#fbbf24"/>
+        <rect x="5" y="4" width="6" height="8" fill="#facc15"/>
+        <rect x="4" y="5" width="8" height="6" fill="#facc15"/>
+        <rect x="6" y="5" width="2" height="2" fill="#fef9c3"/>
+      </symbol>
+      <symbol id="px-moon" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="2" fill="#fde047"/>
+        <rect x="4" y="4" width="4" height="2" fill="#fde047"/>
+        <rect x="3" y="6" width="4" height="4" fill="#facc15"/>
+        <rect x="4" y="10" width="4" height="2" fill="#facc15"/>
+        <rect x="6" y="12" width="5" height="2" fill="#f59e0b"/>
+        <rect x="10" y="11" width="2" height="2" fill="#f59e0b"/>
+        <rect x="11" y="4" width="2" height="2" fill="#fef9c3"/>
+      </symbol>
+      <symbol id="px-sparkle" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="2" height="14" fill="#facc15"/>
+        <rect x="1" y="7" width="14" height="2" fill="#facc15"/>
+        <rect x="5" y="5" width="6" height="6" fill="#fde047"/>
+        <rect x="7" y="6" width="2" height="4" fill="#fffbeb"/>
+        <rect x="6" y="7" width="4" height="2" fill="#fffbeb"/>
+        <rect x="12" y="2" width="2" height="2" fill="#38bdf8"/>
+      </symbol>
+      <symbol id="px-bolt" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="8" y="1" width="4" height="2" fill="#facc15"/>
+        <rect x="6" y="3" width="4" height="2" fill="#facc15"/>
+        <rect x="4" y="5" width="5" height="2" fill="#fde047"/>
+        <rect x="3" y="7" width="10" height="2" fill="#f59e0b"/>
+        <rect x="7" y="9" width="4" height="2" fill="#facc15"/>
+        <rect x="5" y="11" width="4" height="2" fill="#f59e0b"/>
+        <rect x="4" y="13" width="3" height="2" fill="#d97706"/>
+      </symbol>
+      <symbol id="px-gear" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="1" width="4" height="2" fill="currentColor"/>
+        <rect x="6" y="13" width="4" height="2" fill="currentColor"/>
+        <rect x="1" y="6" width="2" height="4" fill="currentColor"/>
+        <rect x="13" y="6" width="2" height="4" fill="currentColor"/>
+        <rect x="3" y="3" width="2" height="2" fill="currentColor"/>
+        <rect x="11" y="3" width="2" height="2" fill="currentColor"/>
+        <rect x="3" y="11" width="2" height="2" fill="currentColor"/>
+        <rect x="11" y="11" width="2" height="2" fill="currentColor"/>
+        <rect x="4" y="4" width="8" height="8" fill="currentColor"/>
+        <rect x="6" y="6" width="4" height="4" fill="var(--surface-strong, #fff)"/>
+      </symbol>
+      <symbol id="px-font-px" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="2" fill="currentColor"/>
+        <rect x="4" y="4" width="2" height="10" fill="currentColor"/>
+        <rect x="10" y="4" width="2" height="10" fill="currentColor"/>
+        <rect x="6" y="8" width="4" height="2" fill="#f59e0b"/>
+      </symbol>
+      <symbol id="px-import" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="2" height="6" fill="#16a34a"/>
+        <rect x="5" y="6" width="6" height="2" fill="#22c55e"/>
+        <rect x="6" y="8" width="4" height="1" fill="#16a34a"/>
+        <rect x="7" y="9" width="2" height="1" fill="#15803d"/>
+        <rect x="2" y="10" width="2" height="4" fill="#d97706"/>
+        <rect x="12" y="10" width="2" height="4" fill="#d97706"/>
+        <rect x="2" y="12" width="12" height="2" fill="#f59e0b"/>
+      </symbol>
+      <symbol id="px-save" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="11" height="12" fill="#2563eb"/>
+        <rect x="12" y="3" width="2" height="11" fill="#1d4ed8"/>
+        <rect x="4" y="2" width="7" height="4" fill="#f8fafc"/>
+        <rect x="8" y="3" width="2" height="2" fill="#334155"/>
+        <rect x="4" y="8" width="8" height="5" fill="#fef3c7"/>
+        <rect x="5" y="10" width="6" height="1" fill="#92400e"/>
+      </symbol>
+      <symbol id="px-check" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="8" width="2" height="2" fill="#22c55e"/>
+        <rect x="4" y="10" width="2" height="2" fill="#22c55e"/>
+        <rect x="6" y="11" width="2" height="2" fill="#16a34a"/>
+        <rect x="8" y="9" width="2" height="2" fill="#22c55e"/>
+        <rect x="10" y="7" width="2" height="2" fill="#22c55e"/>
+        <rect x="12" y="4" width="2" height="3" fill="#4ade80"/>
+      </symbol>
+      <symbol id="px-cross" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="3" width="2" height="2" fill="#ef4444"/>
+        <rect x="5" y="5" width="2" height="2" fill="#ef4444"/>
+        <rect x="7" y="7" width="2" height="2" fill="#dc2626"/>
+        <rect x="9" y="9" width="2" height="2" fill="#ef4444"/>
+        <rect x="11" y="11" width="2" height="2" fill="#ef4444"/>
+        <rect x="11" y="3" width="2" height="2" fill="#ef4444"/>
+        <rect x="9" y="5" width="2" height="2" fill="#ef4444"/>
+        <rect x="5" y="9" width="2" height="2" fill="#ef4444"/>
+        <rect x="3" y="11" width="2" height="2" fill="#ef4444"/>
+      </symbol>
+      <symbol id="px-flag" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="3" y="1" width="3" height="2" fill="#facc15"/>
+        <rect x="4" y="3" width="2" height="12" fill="#cbd5e1"/>
+        <rect x="2" y="14" width="6" height="2" fill="#78350f"/>
+        <rect x="6" y="3" width="8" height="2" fill="#22c55e"/>
+        <rect x="6" y="5" width="6" height="2" fill="#16a34a"/>
+        <rect x="6" y="7" width="4" height="2" fill="#22c55e"/>
+        <rect x="7" y="4" width="2" height="2" fill="#fef08a"/>
+      </symbol>
+      <symbol id="px-brick" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="1" y="1" width="14" height="14" fill="#431407"/>
+        <rect x="2" y="2" width="5" height="3" fill="#ea580c"/>
+        <rect x="2" y="2" width="5" height="1" fill="#fdba74"/>
+        <rect x="8" y="2" width="6" height="3" fill="#ea580c"/>
+        <rect x="8" y="2" width="6" height="1" fill="#fdba74"/>
+        <rect x="2" y="6" width="3" height="3" fill="#c2410c"/>
+        <rect x="6" y="6" width="5" height="3" fill="#ea580c"/>
+        <rect x="6" y="6" width="5" height="1" fill="#fb923c"/>
+        <rect x="12" y="6" width="2" height="3" fill="#c2410c"/>
+        <rect x="2" y="10" width="6" height="4" fill="#c2410c"/>
+        <rect x="2" y="10" width="6" height="1" fill="#fb923c"/>
+        <rect x="9" y="10" width="5" height="4" fill="#9a3412"/>
+      </symbol>
+      <symbol id="px-plug" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="2" height="4" fill="#94a3b8"/>
+        <rect x="9" y="1" width="2" height="4" fill="#94a3b8"/>
+        <rect x="3" y="5" width="10" height="5" fill="#f59e0b"/>
+        <rect x="4" y="6" width="8" height="2" fill="#fde047"/>
+        <rect x="5" y="10" width="6" height="2" fill="#78350f"/>
+        <rect x="7" y="12" width="2" height="3" fill="#475569"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Particle Canvas for Coin Showers & Switch Bursts -->
+  <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Daylight Mario Kingdom / Underground Castle Ambient Backdrop -->
+  <div class="mario-backdrop" aria-hidden="true">
+    <div class="sky-gradient"></div>
+    <div class="mario-clouds">
+      <svg class="mario-cloud cloud-1" viewBox="0 0 120 48" fill="none">
+        <path d="M24 40h76a14 14 0 0 0 2-27.8A20 20 0 0 0 64 6a18 18 0 0 0-32 8.5A13 13 0 0 0 24 40Z" fill="currentColor"/>
+        <path d="M28 36h70" stroke="rgba(186,230,253,0.7)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <svg class="mario-cloud cloud-2" viewBox="0 0 120 48" fill="none">
+        <path d="M20 40h82a13 13 0 0 0 1-25.8A19 19 0 0 0 68 8a17 17 0 0 0-31 7.5A12 12 0 0 0 20 40Z" fill="currentColor"/>
+      </svg>
+      <svg class="mario-cloud cloud-3" viewBox="0 0 100 42" fill="none">
+        <path d="M18 35h64a11 11 0 0 0 1-21.8A16 16 0 0 0 54 7a14 14 0 0 0-25 6.5A10 10 0 0 0 18 35Z" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="mario-hills">
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none" class="hills-svg">
+        <path d="M0 120V82C90 22 195 22 285 82C375 34 495 34 590 88C710 18 855 18 975 86C1080 32 1210 32 1320 82C1365 60 1410 58 1440 72V120Z" fill="var(--hill-far)"/>
+        <path d="M0 120V96C140 52 260 52 380 98C520 56 660 56 800 102C950 50 1120 50 1270 98C1340 78 1395 76 1440 88V120Z" fill="var(--hill-near)"/>
+      </svg>
+    </div>
+    <div class="sky-gemini-stars">
+      <svg class="gem-sky-star gs1" width="18" height="18"><use href="#px-gemini"/></svg>
+      <svg class="gem-sky-star gs2" width="14" height="14"><use href="#px-gemini"/></svg>
+      <svg class="gem-sky-star gs3" width="20" height="20"><use href="#px-gemini"/></svg>
+      <svg class="gem-sky-star gs4" width="15" height="15"><use href="#px-gemini"/></svg>
+      <svg class="gem-sky-star gs5" width="17" height="17"><use href="#px-gemini"/></svg>
+    </div>
+    <div class="castle-brick-frieze"></div>
+  </div>
+
+  <!-- Top Golden Route Progress Bar -->
+  <div id="routeProgress" class="route-progress" aria-hidden="true"></div>
+
+  <!-- Startup Arcade Coin Splash Overlay -->
+  <div id="coinSplash" class="coin-splash" role="status" aria-live="polite">
+    <div class="coin-splash-card">
+      <div class="splash-orbit-blocks" aria-hidden="true">
+        <span class="mini-q-badge mq-1">?</span>
+        <span class="mini-coin-dot mc-1"><svg class="px-ico" width="18" height="18"><use href="#px-coin"/></svg></span>
+        <span class="mini-q-badge mq-2"><svg class="px-ico" width="16" height="16"><use href="#px-gemini"/></svg></span>
+        <span class="mini-coin-dot mc-2"><svg class="px-ico" width="18" height="18"><use href="#px-star"/></svg></span>
+      </div>
+      <div class="coin-ring">
+        <div class="coin-ring-spin"></div>
+        <div class="splash-gem-core">
+          <svg class="gemini-spin-emblem" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="gemSplashClip">
+                <path d="M30.8 4.4 Q32 1.8 33.2 4.4 C37 22.8 41.2 27 59.6 30.8 Q62.2 32 59.6 33.2 C41.2 37 37 41.2 33.2 59.6 Q32 62.2 30.8 59.6 C27 41.2 22.8 37 4.4 33.2 Q1.8 32 4.4 30.8 C22.8 27 27 22.8 30.8 4.4 Z"/>
+              </clipPath>
+              <radialGradient id="gSpRed" cx="30" cy="6" r="29" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fa3d33"/>
+                <stop offset="48%" stop-color="#f44336" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#f44336" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gSpOrg" cx="17" cy="21" r="17" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff7a0f" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#ff7a0f" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gSpLime" cx="17" cy="43" r="17" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#89db24" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#89db24" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gSpYellow" cx="5" cy="32" r="25" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffd600"/>
+                <stop offset="48%" stop-color="#ffcc00" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#ffcc00" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gSpGreen" cx="30" cy="58" r="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#12b854"/>
+                <stop offset="48%" stop-color="#2ec257" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#2ec257" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gSpBlue" cx="46" cy="32" r="27" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2e85ff"/>
+                <stop offset="52%" stop-color="#3d8eff" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#3d8eff" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g clip-path="url(#gemSplashClip)">
+              <rect width="64" height="64" fill="#2b7dff"/>
+              <rect width="64" height="64" fill="url(#gSpGreen)"/>
+              <rect width="64" height="64" fill="url(#gSpRed)"/>
+              <rect width="64" height="64" fill="url(#gSpOrg)"/>
+              <rect width="64" height="64" fill="url(#gSpLime)"/>
+              <rect width="64" height="64" fill="url(#gSpYellow)"/>
+              <rect width="64" height="64" fill="url(#gSpBlue)"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="splash-brand sweep-shine">GEMINI TOOLS · ARCADE</div>
+      <div id="splashCopy" class="splash-copy">正在热身代理护航管道… 接管 Google Pro 账号保险库</div>
+      <div class="splash-bar-wrap">
+        <div class="splash-bar-track"><div id="splashBarFill" class="splash-bar-fill"></div></div>
+        <span id="splashPct" class="splash-pct tabular-nums">28%</span>
+      </div>
+      <div class="splash-sub">WORLD 7897 · Google Gemini 桌面端 &amp; CLI 街机多号主机</div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- MARIO ARCADE TOP HUD BAR -->
+    <div class="arcade-hud" role="region" aria-label="Arcade HUD">
+      <div class="hud-left">
+        <div class="hud-stat-pill hud-coins" title="已保存账号保险库统计">
+          <span class="hud-coin-spin" aria-hidden="true">
+            <svg class="px-ico" width="22" height="22"><use href="#px-gemini"/></svg>
+          </span>
+          <div class="hud-stat-body">
+            <span class="hud-label">PRO VAULT</span>
+            <div class="hud-value tabular-nums">
+              <span id="hudVaultRatio">0/0</span>
+              <span class="hud-sub-usd" id="hudCliCount">CLI:0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-stat-pill hud-combo" id="hudComboPill" title="切号 / 体检 / 顶砖连击计数">
+          <img src="/assets/star-gold.gif" alt="star" id="hudStarImg" class="hud-star-gif" />
+          <div class="hud-stat-body">
+            <span class="hud-label">COMBO</span>
+            <div class="hud-value tabular-nums" id="hudComboCount">x1</div>
+          </div>
+        </div>
+
+        <div class="qblock-wrap">
+          <div id="qBlockPopHost" class="pop-host" aria-hidden="true"></div>
+          <button id="btnQuestionBlock" class="mario-qblock" type="button" title="顶一下问号砖块！连顶 5 次触发金币雨与彩虹边框">
+            <span class="qb-rivet r-tl"></span><span class="qb-rivet r-tr"></span>
+            <span class="qb-rivet r-bl"></span><span class="qb-rivet r-br"></span>
+            <span class="qb-glyph">?</span>
+          </button>
+          <div class="qblock-meta">
+            <span class="hud-label">顶砖彩蛋</span>
+            <div id="qBlockPips" class="qblock-pips">
+              <span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnWorldProxy" class="world-pill world-strict" type="button" title="点击快速切换代理护航 / 直连模式">
+          <span class="world-dot"></span>
+          <span id="worldProxyText">WORLD 7897 · 代理护航</span>
+        </button>
+
+        <button id="btnFontToggle" class="hud-icon-btn hud-font-btn" type="button" title="切换像素标题字 / 清晰体">
+          <svg class="px-ico" width="14" height="14"><use href="#px-font-px"/></svg>
+          <span id="fontToggleLabel">像素字</span>
+        </button>
+
+        <button id="btnSound" class="hud-icon-btn" type="button" title="8-bit 音效开关">
+          <span id="soundIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sound-on"/></svg></span>
+        </button>
+
+        <button id="btnMotion" class="hud-icon-btn" type="button" title="动效强度开关（满血 / 轻量）">
+          <span id="motionIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sparkle"/></svg></span>
+        </button>
+
+        <button id="btnTheme" class="hud-icon-btn" type="button" title="切换晴空日光 / 暗夜城堡模式">
+          <span id="themeIcon"><svg class="px-ico" width="16" height="16"><use href="#px-sun"/></svg></span>
+        </button>
+
+        <button id="btnOpenSettings" class="hud-icon-btn" type="button" title="代理环境变量与高级设置">
+          <svg class="px-ico" width="15" height="15"><use href="#px-gear"/></svg>
+          <span>代理设置</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STICKY NAVIGATION TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mark">
+          <svg class="brand-sparkle-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <clipPath id="gemBrandClip">
+                <path d="M30.8 4.4 Q32 1.8 33.2 4.4 C37 22.8 41.2 27 59.6 30.8 Q62.2 32 59.6 33.2 C41.2 37 37 41.2 33.2 59.6 Q32 62.2 30.8 59.6 C27 41.2 22.8 37 4.4 33.2 Q1.8 32 4.4 30.8 C22.8 27 27 22.8 30.8 4.4 Z"/>
+              </clipPath>
+              <radialGradient id="gBrRed" cx="30" cy="6" r="29" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fa3d33"/>
+                <stop offset="48%" stop-color="#f44336" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#f44336" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gBrOrg" cx="17" cy="21" r="17" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ff7a0f" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#ff7a0f" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gBrLime" cx="17" cy="43" r="17" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#89db24" stop-opacity="0.92"/>
+                <stop offset="100%" stop-color="#89db24" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gBrYellow" cx="5" cy="32" r="25" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffd600"/>
+                <stop offset="48%" stop-color="#ffcc00" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#ffcc00" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gBrGreen" cx="30" cy="58" r="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#12b854"/>
+                <stop offset="48%" stop-color="#2ec257" stop-opacity="0.96"/>
+                <stop offset="100%" stop-color="#2ec257" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gBrBlue" cx="46" cy="32" r="27" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#2e85ff"/>
+                <stop offset="52%" stop-color="#3d8eff" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#3d8eff" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <g clip-path="url(#gemBrandClip)">
+              <rect width="64" height="64" fill="#2b7dff"/>
+              <rect width="64" height="64" fill="url(#gBrGreen)"/>
+              <rect width="64" height="64" fill="url(#gBrRed)"/>
+              <rect width="64" height="64" fill="url(#gBrOrg)"/>
+              <rect width="64" height="64" fill="url(#gBrLime)"/>
+              <rect width="64" height="64" fill="url(#gBrYellow)"/>
+              <rect width="64" height="64" fill="url(#gBrBlue)"/>
+            </g>
+          </svg>
+          <span class="brand-mini-coin">
+            <svg class="px-ico" width="12" height="12"><use href="#px-coin"/></svg>
+          </span>
+        </div>
+        <div>
+          <div class="brand-title">
+            <span class="brand-name-text">Gemini Tools</span>
+            <span class="version-pill" id="portBadge">127.0.0.1:18460</span>
+          </div>
+          <div class="brand-subtitle">Google Pro 多账号保险库 · 防 curl 35 代理护航街机切换台</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="desktop">
+          <svg class="px-ico" width="15" height="15"><use href="#px-castle"/></svg>
+          <span>桌面端账号</span>
+          <span class="tab-count" id="badgeDesktop">0</span>
+        </button>
+        <button class="nav-tab" data-tab="cli">
+          <svg class="px-ico" width="15" height="15"><use href="#px-mushroom"/></svg>
+          <span>Gemini CLI</span>
+          <span class="tab-count" id="badgeCli">0</span>
+        </button>
+        <button class="nav-tab" data-tab="relay">
+          <svg class="px-ico" width="15" height="15"><use href="#px-coin"/></svg>
+          <span>中转站</span>
+          <span class="tab-count" id="badgeRelay">推荐</span>
+        </button>
+        <button class="nav-tab" data-tab="doctor">
+          <svg class="px-ico" width="15" height="15"><use href="#px-radar"/></svg>
+          <span>登录体检 &amp; 修复</span>
+          <span class="tab-count" id="badgeDoctor">...</span>
+        </button>
+        <button class="nav-tab" data-tab="logs">
+          <svg class="px-ico" width="15" height="15"><use href="#px-scroll"/></svg>
+          <span>诊断日志</span>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- TAB 1: DESKTOP CLIENT ACCOUNTS -->
+      <section class="tab-panel active" id="tab-desktop">
+        <!-- Hero Vault Card -->
+        <div class="vault-hero sweep-shine">
+          <div class="vault-left">
+            <div class="vault-eyebrow">
+              <span class="pulse-dot" id="heroPulseDot"></span>
+              <svg class="px-ico" width="15" height="15"><use href="#px-gemini"/></svg>
+              <span>Gemini 桌面端保险库 · 实时状态</span>
+            </div>
+            <div class="vault-figures">
+              <div class="vault-primary tabular-nums" id="heroPrimaryTitle">STANDBY</div>
+              <div class="vault-secondary" id="heroSecondaryLine">正在读取 Gemini.app 与代理环境...</div>
+            </div>
+            <div class="vault-metrics-row">
+              <div class="mini-stat">
+                <span class="mini-label">已绑定快照</span>
+                <span class="mini-val tabular-nums" id="statBoundCount">0 / 0</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">磁盘登录凭证</span>
+                <span class="mini-val" id="statLiveAuth">检测中</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-label">护航代理通道</span>
+                <span class="mini-val mono" id="statProxyShort">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="vault-right">
+            <div class="zero-cost-box strict-on" id="proxyGuardBox">
+              <div class="zero-cost-head">
+                <span class="zero-cost-title">
+                  <svg class="px-ico" width="16" height="16"><use href="#px-gate"/></svg>
+                  <span>代理护航铁闸（防 curl 35）</span>
+                </span>
+                <label class="switch" title="自动注入 HTTPS_PROXY / grpc_proxy 启动 Gemini.app">
+                  <input type="checkbox" id="toggleProxyGuard" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="zero-cost-desc" id="proxyGuardDesc">
+                开启中：启动与切号时自动注入系统代理，绕开 Tailscale DNS 抢占与 IPv6 握手中断。
+              </div>
+            </div>
+
+            <div class="vault-quick-actions">
+              <button class="btn btn-gemini sweep-shine" id="btnHeroLaunch" type="button">
+                <svg class="px-ico" width="15" height="15"><use href="#px-gemini"/></svg>
+                <span>代理启动 Gemini</span>
+              </button>
+              <button class="btn btn-pipe" id="btnAddDesktopSlot" type="button">
+                <svg class="px-ico" width="15" height="15"><use href="#px-pipe"/></svg>
+                <span>+ 添加 Pro 账号</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Alert / Pending Capture Banner -->
+        <div id="desktopBannerSlot"></div>
+
+        <!-- Account Pool Header -->
+        <div class="section-header">
+          <h2>
+            <svg class="px-ico" width="17" height="17"><use href="#px-crown"/></svg>
+            <span>Google Pro 账号保险库</span>
+          </h2>
+          <div class="section-tools">
+            <div class="pill-filters" id="slotFilterPills">
+              <button class="pill active" data-filter="all" type="button">全部</button>
+              <button class="pill" data-filter="bound" type="button">已绑定</button>
+              <button class="pill" data-filter="unbound" type="button">待绑定</button>
+            </div>
+            <button class="btn btn-glass btn-sm" id="btnQuickAddPlus" type="button" title="添加新账号（OAuth 授权 / Refresh Token / 从数据库导入）">
+              <span style="font-size:15px;line-height:1;">+</span>
+            </button>
+            <div class="split-btn-wrap" id="refreshSplitWrap">
+              <button class="btn btn-gemini btn-sm split-btn-main" id="btnRefreshAll" type="button" title="立即刷新所有账号快照、CLI 令牌与登录状态">
+                <svg class="px-ico" id="refreshAllIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span>刷新所有</span>
+              </button>
+              <button class="btn btn-gemini btn-sm split-btn-caret" id="btnRefreshMenuToggle" type="button" aria-label="刷新选项">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="split-menu hidden" id="refreshDropdownMenu">
+                <button class="split-menu-item" id="btnMenuRefreshNow" type="button">
+                  <span class="split-menu-left">
+                    <svg class="px-ico" width="15" height="15"><use href="#px-bolt"/></svg>
+                    <span>立即刷新</span>
+                  </span>
+                </button>
+                <div class="split-menu-divider"></div>
+                <button class="split-menu-item" id="btnMenuAutoRefresh" type="button" title="点击切换后台自动刷新间隔">
+                  <span class="split-menu-left">
+                    <svg class="px-ico" width="15" height="15"><use href="#px-radar"/></svg>
+                    <span>后台自动刷新</span>
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;">
+                    <span class="split-pill-badge" id="autoRefreshBadge">5s</span>
+                    <span class="muted">›</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+            <button class="btn btn-gold btn-sm sweep-shine" id="btnImportAgy" style="display:none;" type="button">
+              <svg class="px-ico" width="14" height="14"><use href="#px-import"/></svg>
+              <span>导入 Antigravity (<span id="agyCount">0</span>)</span>
+            </button>
+            <button class="btn btn-ghost btn-sm" id="btnStopGemini" type="button">
+              <svg class="px-ico" width="13" height="13"><use href="#px-cross"/></svg>
+              <span>关闭客户端</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accounts Grid -->
+        <div class="accounts-grid" id="desktopCardsGrid"></div>
+
+        <!-- Empty State -->
+        <div class="empty-state" id="desktopEmpty" style="display:none;">
+          <svg class="px-ico" width="38" height="38"><use href="#px-gemini"/></svg>
+          <h3>账号保险库还是空的</h3>
+          <p>
+            你可以手动添加多个 Google Pro 账号，或者直接从本机 Antigravity Tools 一键导入账号名录（只读提取邮箱与套餐标签，绝不触碰原 Token）。
+          </p>
+          <div class="empty-actions">
+            <button class="btn btn-pipe" id="btnEmptyAdd" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-pipe"/></svg>
+              <span>+ 添加第一个账号</span>
+            </button>
+            <button class="btn btn-gold sweep-shine" id="btnEmptyImport" style="display:none;" type="button">
+              <svg class="px-ico" width="15" height="15"><use href="#px-import"/></svg>
+              <span>一键导入 Antigravity 名录</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Brick Tip Strip -->
+        <div class="brick-tip-bar">
+          <div>
+            <strong style="color:var(--text);">
+              <svg class="px-ico" width="15" height="15"><use href="#px-brick"/></svg>
+              通关指南：
+            </strong>
+            首次绑定账号点卡片上的「纯净登录」→ Gemini 自动挂代理启动 → Chrome 完成授权并进入对话页 → 切回这里点「保存当前」。之后在卡片或顶部菜单栏 <code>✦</code> 点一下即可秒切，绝不触碰 Keychain 主密钥。
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: GEMINI CLI ACCOUNTS -->
+      <section class="tab-panel" id="tab-cli">
+        <div class="vault-hero sweep-shine">
+          <div class="vault-left">
+            <div class="vault-eyebrow">
+              <span class="pulse-dot"></span>
+              <svg class="px-ico" width="15" height="15"><use href="#px-mushroom"/></svg>
+              <span>Gemini CLI 终端账号 · ~/.gemini 实时态</span>
+            </div>
+            <div class="vault-figures">
+              <div class="vault-primary" id="cliHeroEmail" style="font-size:21px;">LOADING...</div>
+              <div class="vault-secondary" id="cliHeroMeta">正在读取 ~/.gemini/oauth_creds.json ...</div>
+            </div>
+          </div>
+          <div class="vault-right" style="justify-content:center;">
+            <div class="vault-quick-actions">
+              <button class="btn btn-gemini sweep-shine" id="btnCliCapture" type="button">
+                <svg class="px-ico" width="15" height="15"><use href="#px-save"/></svg>
+                <span>保存当前 CLI 登录态</span>
+              </button>
+              <button class="btn btn-pipe" id="btnCliNewLogin" type="button">
+                <svg class="px-ico" width="15" height="15"><use href="#px-bolt"/></svg>
+                <span>+ 登录新 CLI 账号</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>
+            <svg class="px-ico" width="17" height="17"><use href="#px-oneup"/></svg>
+            <span>已保存的 CLI 账号快照（点击秒切，无需重启终端）</span>
+          </h2>
+        </div>
+
+        <div class="accounts-grid" id="cliCardsGrid"></div>
+
+        <div class="empty-state" id="cliEmpty" style="display:none;">
+          <svg class="px-ico" width="36" height="36"><use href="#px-mushroom"/></svg>
+          <h3>还没有保存的 Gemini CLI 快照</h3>
+          <p>先点上方金色按钮「保存当前 CLI 登录态」把当前已登录的 Google 账号收入保险库，再点「登录新 CLI 账号」切号登录其他 Pro 账号。</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: RELAY / PARTNER PROMOTION & RESERVED AD SLOTS -->
+      <section class="tab-panel" id="tab-relay">
+        <!-- Main Partner Sponsor / Ad Banner -->
+        <div id="sponsorHeroMount"></div>
+
+        <!-- Secondary Reserved Ad Slots -->
+        <div class="sponsor-extra-grid" id="sponsorExtraMount"></div>
+
+        <!-- 6 KPI Metric Cards -->
+        <div class="kpi-6-grid">
+          <div class="kpi-tile">
+            <div class="kpi-ico c-green"><svg class="px-ico" width="17" height="17"><use href="#px-coin"/></svg></div>
+            <div class="kpi-meta">
+              <div class="kpi-label">剩余额度</div>
+              <div class="kpi-val tabular-nums" id="kpiRemaining">$0.00</div>
+            </div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-ico c-blue"><svg class="px-ico" width="17" height="17"><use href="#px-scroll"/></svg></div>
+            <div class="kpi-meta">
+              <div class="kpi-label">已用额度</div>
+              <div class="kpi-val tabular-nums" id="kpiUsed">--</div>
+            </div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-ico c-orange"><svg class="px-ico" width="17" height="17"><use href="#px-bolt"/></svg></div>
+            <div class="kpi-meta">
+              <div class="kpi-label">今日请求</div>
+              <div class="kpi-val tabular-nums" id="kpiTodayReq">--</div>
+            </div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-ico c-yellow"><svg class="px-ico" width="17" height="17"><use href="#px-star"/></svg></div>
+            <div class="kpi-meta">
+              <div class="kpi-label">今日 Token</div>
+              <div class="kpi-val tabular-nums" id="kpiTodayTok">--</div>
+            </div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-ico c-green"><svg class="px-ico" width="17" height="17"><use href="#px-flag"/></svg></div>
+            <div class="kpi-meta">
+              <div class="kpi-label">总请求</div>
+              <div class="kpi-val tabular-nums" id="kpiTotalReq">--</div>
+            </div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-ico c-red"><svg class="px-ico" width="17" height="17"><use href="#px-gemini"/></svg></div>
+            <div class="kpi-meta">
+              <div class="kpi-label">总 Token</div>
+              <div class="kpi-val tabular-nums" id="kpiTotalTok">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two-Column Relay Workspace -->
+        <div class="relay-workspace">
+          <!-- Left: Keyring Management -->
+          <div class="card" style="margin-bottom:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <h3 style="margin:0;font-family:var(--font-display);font-size:15.5px;display:inline-flex;align-items:center;gap:7px;">
+                <svg class="px-ico" width="16" height="16"><use href="#px-gate"/></svg>
+                <span>密钥管理</span>
+              </h3>
+              <button class="btn btn-ghost btn-sm" id="btnOpenSponsorModal" type="button">
+                <svg class="px-ico" width="13" height="13"><use href="#px-gear"/></svg>
+                <span>配置广告位</span>
+              </button>
+            </div>
+            <div class="muted small" style="margin-top:5px;">保存常用中转 API Key，点击即可切换并自动查询额度。</div>
+            <div id="relayKeyringList" class="keyring-list"></div>
+          </div>
+
+          <!-- Right: Quota Query + Dev Env Sync + Available Models -->
+          <div class="relay-right-col">
+            <div class="card" style="margin-bottom:0;">
+              <h3 style="margin:0 0 12px;font-family:var(--font-display);font-size:15.5px;display:inline-flex;align-items:center;gap:7px;">
+                <svg class="px-ico" width="16" height="16"><use href="#px-radar"/></svg>
+                <span>密钥额度查询</span>
+              </h3>
+
+              <div class="form-grid-2" style="margin-bottom:10px;">
+                <div class="form-row" style="margin-bottom:0;">
+                  <label>中转站 Base URL *</label>
+                  <input class="input mono" type="text" id="relayBaseUrl" placeholder="https://api.example.com" />
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                  <label>密钥备注名称（保存时可选）</label>
+                  <input class="input" type="text" id="relayKeyAlias" placeholder="例如：主力中转 Key" />
+                </div>
+              </div>
+
+              <div class="form-row" style="margin-bottom:8px;">
+                <label>API Key *</label>
+                <div class="api-input-row">
+                  <div class="api-input-wrap">
+                    <input class="input" type="password" id="relayApiKey" placeholder="粘贴你的 sk-... API Key" autocomplete="off" />
+                    <div class="api-inline-btns">
+                      <button class="mini-ico-btn" id="btnToggleKeyEye" type="button" title="显示 / 隐藏 Key">👁</button>
+                      <button class="mini-ico-btn" id="btnCopyRelayKey" type="button" title="复制 API Key">⧉</button>
+                    </div>
+                  </div>
+                  <button class="btn btn-gold btn-sm" id="btnSaveRelayKey" type="button">
+                    <svg class="px-ico" width="14" height="14"><use href="#px-save"/></svg>
+                    <span>保存</span>
+                  </button>
+                  <button class="btn btn-gemini btn-sm sweep-shine" id="btnQueryRelay" type="button">
+                    <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+                    <span>刷新</span>
+                  </button>
+                </div>
+              </div>
+
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+                <input type="checkbox" id="relayUseProxy" />
+                <span>查询中转站时走系统代理（海外中转站勾选，国内中转直连更快）</span>
+              </label>
+
+              <!-- One-Click Local Dev Environment Sync Strip -->
+              <div class="dev-env-bar">
+                <div class="dev-env-left">
+                  <svg class="px-ico" width="20" height="20"><use href="#px-bolt"/></svg>
+                  <div>
+                    <div class="dev-env-title">一键配置本地开发环境</div>
+                    <div class="dev-env-sub">同步至官方标准配置（写入前自动备份原文件）</div>
+                  </div>
+                </div>
+                <div class="dev-env-btns">
+                  <button class="btn btn-gemini btn-sm" onclick="configureDevEnv('gemini')" type="button">
+                    <svg class="px-ico" width="13" height="13"><use href="#px-gemini"/></svg>
+                    <span>Gemini CLI</span>
+                  </button>
+                  <button class="btn btn-gold btn-sm" onclick="configureDevEnv('claude')" type="button">
+                    <svg class="px-ico" width="13" height="13"><use href="#px-sparkle"/></svg>
+                    <span>Claude</span>
+                  </button>
+                  <button class="btn btn-pipe btn-sm" onclick="configureDevEnv('codex')" type="button">
+                    <svg class="px-ico" width="13" height="13"><use href="#px-pipe"/></svg>
+                    <span>Codex</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Available Models Card -->
+            <div class="card" style="margin-bottom:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-family:var(--font-display);font-size:15.5px;display:inline-flex;align-items:center;gap:7px;">
+                  <svg class="px-ico" width="16" height="16"><use href="#px-crown"/></svg>
+                  <span>可用模型</span>
+                  <span class="version-pill" id="relayModelsCount">0</span>
+                </h3>
+                <input class="input" type="text" id="relayModelFilter" placeholder="筛选模型名（点击可复制）..." style="max-width:230px;padding:5px 10px;font-size:12px;" />
+              </div>
+              <div id="relayModelsGrid" class="models-grid">
+                <span class="muted small">输入 API Key 并点击「刷新」即可查询中转站可用模型列表。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: NETWORK DOCTOR & WARP-PIPE FLOW -->
+      <section class="tab-panel" id="tab-doctor">
+        <div class="section-header" style="margin-top:4px;">
+          <h2>
+            <svg class="px-ico" width="18" height="18"><use href="#px-pipe"/></svg>
+            <span>登录链路管道图 · Warp-Pipe Network Doctor</span>
+          </h2>
+          <div class="section-tools">
+            <button class="btn btn-gemini btn-sm sweep-shine" id="btnRunDoctor" type="button">
+              <svg class="px-ico" width="14" height="14"><use href="#px-radar"/></svg>
+              <span>重新全面体检</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="doctorContent">
+          <div class="card" style="text-align:center;padding:34px;">正在探测 OAuth 接口、DNS 解析与 Clash / Tailscale 管道状态...</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DIAGNOSTIC LOGS -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="section-header" style="margin-top:4px;">
+          <h2>
+            <svg class="px-ico" width="18" height="18"><use href="#px-scroll"/></svg>
+            <span>Gemini.app 最新诊断日志</span>
+            <span class="version-pill" id="logFileName">—</span>
+          </h2>
+          <div class="section-tools">
+            <button class="btn btn-gold btn-sm" id="btnRefreshLogs" type="button">
+              <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+              <span>刷新日志</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <pre class="log-viewer" id="logViewer">正在加载最新 diagnostic*.log ...</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Upgraded 3-Tab Add Account Modal (Screenshot 2: OAuth / Refresh Token / 从数据库导入) -->
+  <div class="modal-backdrop hidden" id="addAccountModal">
+    <div class="modal-card add-modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-gemini"/></svg>
+          <span>添加新账号</span>
+        </h3>
+        <button class="icon-btn" id="btnCloseAddModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Top 3 Segmented Tabs -->
+        <div class="seg-tabs" id="addModalTabs">
+          <button class="seg-tab active" data-add-tab="oauth" type="button">OAuth 授权</button>
+          <button class="seg-tab" data-add-tab="refresh" type="button">Refresh Token</button>
+          <button class="seg-tab" data-add-tab="database" type="button">从数据库导入</button>
+        </div>
+
+        <!-- PANE 1: OAUTH 授权 -->
+        <div class="add-pane active" id="addPane-oauth">
+          <div class="sub-seg-tabs" id="oauthAccountTypeTabs">
+            <button class="sub-seg-tab active" data-acct-type="personal" type="button">个人账号 (Personal)</button>
+            <button class="sub-seg-tab" data-acct-type="enterprise" type="button">企业 / GCP (Vertex AI)</button>
+          </div>
+
+          <div class="proxy-node-card">
+            <div class="proxy-node-head">
+              <span class="proxy-node-title">
+                <svg class="px-ico" width="15" height="15"><use href="#px-plug"/></svg>
+                <span>代理节点（可选）</span>
+              </span>
+              <button class="strict-pill on" id="btnOAuthStrictToggle" type="button" title="点击切换严格代理模式">
+                <span class="strict-dot"></span>
+                <span id="oauthStrictText">严格代理模式 · 已开启</span>
+              </button>
+            </div>
+            <select class="input" id="oauthProxySelect">
+              <option value="default">默认（跟随全局系统代理 / Clash Verge）</option>
+              <option value="custom">自定义代理节点...</option>
+              <option value="direct">直连（不走代理）</option>
+            </select>
+            <input class="input mono hidden" type="text" id="oauthCustomProxyUrl" placeholder="http://127.0.0.1:7897 或 socks5://127.0.0.1:7897" style="margin-top:8px;" />
+            <ul class="proxy-node-notes">
+              <li>· 代理覆盖范围：OAuth 回调后的 Token 交换、用户信息获取与 Gemini.app 原生系统代理解析（<code>EnableProxyResolver</code>）；添加成功后自动保存账号与代理策略绑定。</li>
+              <li>· 浏览器独立发起：点击下方按钮将由本地默认浏览器打开 Google 授权页；也可复制下方链接粘贴至指定 Chrome 配置文件完成登录。</li>
+            </ul>
+          </div>
+
+          <div class="oauth-hero-box">
+            <div class="oauth-globe-circle">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4285f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="oauth-hero-title">推荐方式</div>
+            <div class="oauth-hero-desc">将打开默认浏览器进行 Google 登录授权，自动获取并保存 Token（同步建档至桌面端与 CLI 账号库）。</div>
+
+            <div class="oauth-target-row" id="oauthTargetChips">
+              <button class="oauth-target-chip active" data-oauth-target="cli_and_desktop" type="button">Google OAuth 自动获取 Token（推荐）</button>
+              <button class="oauth-target-chip" data-oauth-target="desktop_only" type="button">Gemini.app 桌面端原生授权绑定</button>
+            </div>
+
+            <button class="btn btn-gemini oauth-start-btn sweep-shine" id="btnStartOAuth" type="button">
+              <svg class="px-ico" width="16" height="16"><use href="#px-gemini"/></svg>
+              <span>开始 OAuth 授权</span>
+            </button>
+
+            <div class="oauth-link-label">授权链接</div>
+            <div class="oauth-link-box">
+              <span class="oauth-link-text" id="oauthLinkPreview">点击上方「开始 OAuth 授权」生成 Google 授权链接...</span>
+              <button class="btn btn-ghost btn-sm" id="btnCopyOAuthLink" type="button" disabled>复制授权链接</button>
+            </div>
+
+            <button class="btn btn-glass oauth-continue-btn" id="btnOAuthContinue" type="button">
+              <svg class="px-ico" width="14" height="14"><use href="#px-check"/></svg>
+              <span>我已授权，继续</span>
+            </button>
+
+            <div class="oauth-status-banner hidden" id="oauthStatusBanner"></div>
+          </div>
+        </div>
+
+        <!-- PANE 2: REFRESH TOKEN -->
+        <div class="add-pane" id="addPane-refresh">
+          <div class="sub-seg-tabs" id="rtAccountTypeTabs">
+            <button class="sub-seg-tab active" data-rt-type="personal" type="button">个人账号 (Personal)</button>
+            <button class="sub-seg-tab" data-rt-type="enterprise" type="button">企业 / GCP (Vertex AI)</button>
+          </div>
+
+          <div class="form-row">
+            <label>Refresh Token（支持单条或每行一条批量导入，或粘贴 JSON 数组）*</label>
+            <textarea class="input textarea-input" id="rtTokensInput" placeholder="1//0gXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...&#10;支持一次粘贴多个 Refresh Token，每行一个"></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label>导入目标</label>
+              <select class="input" id="rtTargetSelect">
+                <option value="cli_and_desktop">验证并写入凭证库（CLI + 自动建桌面槽位）</option>
+                <option value="desktop_launch">通过 --refresh_token 直接启动 Gemini.app</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>订阅套餐标签</label>
+              <select class="input" id="rtTierSelect">
+                <option value="Google AI Pro">Google AI Pro</option>
+                <option value="Google AI Ultra">Google AI Ultra</option>
+                <option value="Google Workspace">Google Workspace</option>
+                <option value="Free">Free</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>代理节点</label>
+            <select class="input" id="rtProxySelect">
+              <option value="default">默认（跟随全局系统代理）</option>
+              <option value="custom">自定义代理...</option>
+              <option value="direct">直连</option>
+            </select>
+            <input class="input mono hidden" type="text" id="rtCustomProxyUrl" placeholder="http://127.0.0.1:7897" style="margin-top:8px;" />
+          </div>
+
+          <div class="modal-foot">
+            <button type="button" class="btn btn-ghost" onclick="closeModals()">取消</button>
+            <button type="button" class="btn btn-gemini sweep-shine" id="btnImportRefreshToken">
+              <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+              <span>验证并导入 Token</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PANE 3: 从数据库导入 -->
+        <div class="add-pane" id="addPane-database">
+          <!-- Source 1: Live Gemini.app -->
+          <div class="db-source-card">
+            <div class="db-source-head">
+              <span class="db-source-title">
+                <svg class="px-ico" width="15" height="15"><use href="#px-gemini"/></svg>
+                <span>从当前已登录的 Gemini.app 捕获入库</span>
+              </span>
+              <span class="badge badge-neutral" id="dbLiveGeminiBadge">检测中</span>
+            </div>
+            <div class="db-source-desc">直接把当前电脑上已登录成功的 <code>Gemini.app</code> 加密凭证与配置收入账号保险库，免去重新登录。</div>
+            <div class="form-grid-2" style="margin-bottom:8px;">
+              <input class="input" type="text" id="dbLiveName" placeholder="账号昵称（可选）" />
+              <input class="input" type="email" id="dbLiveEmail" placeholder="对应 Google 邮箱（可选）" />
+            </div>
+            <button class="btn btn-pipe btn-sm" id="btnDbCaptureLiveDesktop" type="button">
+              <svg class="px-ico" width="14" height="14"><use href="#px-save"/></svg>
+              <span>一键捕获当前 Gemini.app 登录态</span>
+            </button>
+          </div>
+
+          <!-- Source 2: Antigravity Tools DB -->
+          <div class="db-source-card">
+            <div class="db-source-head">
+              <span class="db-source-title">
+                <svg class="px-ico" width="15" height="15"><use href="#px-import"/></svg>
+                <span>从 Antigravity Tools 数据库导入名录</span>
+              </span>
+              <span class="badge badge-blue" id="dbAgyCountBadge">0 个账号</span>
+            </div>
+            <div class="db-source-desc">只读扫描 <code>~/.antigravity_tools/accounts.json</code> 提取邮箱、昵称与套餐标签（绝不触碰原 Token）。</div>
+            <div class="agy-checklist" id="dbAgyChecklist"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-gold btn-sm sweep-shine" id="btnDbImportAgySelected" type="button">导入选中账号</button>
+              <button class="btn btn-ghost btn-sm" id="btnDbSelectAllAgy" type="button">全选未导入</button>
+            </div>
+          </div>
+
+          <!-- Source 3: Gemini CLI & JSON Backup -->
+          <div class="db-source-card">
+            <div class="db-source-head">
+              <span class="db-source-title">
+                <svg class="px-ico" width="15" height="15"><use href="#px-mushroom"/></svg>
+                <span>Gemini CLI (~/.gemini) 与 JSON 名录导入导出</span>
+              </span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-glass btn-sm" id="btnDbCaptureCli" type="button">捕获当前 ~/.gemini</button>
+              <button class="btn btn-glass btn-sm" id="btnDbImportJsonTrigger" type="button">选择 JSON 文件导入</button>
+              <button class="btn btn-ghost btn-sm" id="btnDbExportJson" type="button">导出名录 JSON</button>
+              <input type="file" id="dbJsonFileInput" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+
+          <!-- Fallback: Manual blank slot -->
+          <details style="margin-top:8px;">
+            <summary class="small muted" style="cursor:pointer;font-weight:700;">仅手动新建空白槽位（先填标签与邮箱，稍后绑定）</summary>
+            <div style="margin-top:10px;">
+              <button class="btn btn-ghost btn-sm" id="btnOpenManualSlotForm" type="button">打开空白槽位表单</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sponsor / Ad Slot Configuration Modal -->
+  <div class="modal-backdrop hidden" id="sponsorModal">
+    <div class="modal-card add-modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-coin"/></svg>
+          <span>配置中转推广位与预留广告位</span>
+        </h3>
+        <button class="icon-btn" id="btnCloseSponsorModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <form id="sponsorForm" class="modal-body">
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;margin-bottom:12px;cursor:pointer;">
+          <input type="checkbox" id="spEnabled" checked />
+          <span>显示主推广横幅</span>
+        </label>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>合作中转站标题</label>
+            <input class="input" type="text" id="spName" placeholder="例如：APIKEY.FUN 中转站" />
+          </div>
+          <div class="form-row">
+            <label>标签徽章</label>
+            <input class="input" type="text" id="spBadge" placeholder="官方合作中转" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>图标短字（2~4字符）</label>
+            <input class="input mono" type="text" id="spLogoText" placeholder="{GT}" />
+          </div>
+          <div class="form-row">
+            <label>专属优惠码 / 返佣码（可选）</label>
+            <input class="input mono" type="text" id="spPromoCode" placeholder="GEMINITOOLS" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>推广文案</label>
+          <textarea class="input" id="spDesc" rows="3" placeholder="介绍支持模型、稳定性和专属折扣..."></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>跳转推广链接 (URL)</label>
+            <input class="input mono" type="url" id="spCtaUrl" placeholder="https://your-relay.com/?aff=xxx" />
+          </div>
+          <div class="form-row">
+            <label>默认 API Base URL</label>
+            <input class="input mono" type="url" id="spBaseUrl" placeholder="https://api.your-relay.com" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>预留辅广告位 #1（标题 / 链接 / 启用）</label>
+          <div class="form-grid-2">
+            <input class="input" type="text" id="ad1Title" placeholder="广告位 #1 标题" />
+            <input class="input mono" type="text" id="ad1Url" placeholder="跳转链接（留空仅展示招租）" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>预留辅广告位 #2（标题 / 链接 / 启用）</label>
+          <div class="form-grid-2">
+            <input class="input" type="text" id="ad2Title" placeholder="广告位 #2 标题" />
+            <input class="input mono" type="text" id="ad2Url" placeholder="跳转链接（留空仅展示招租）" />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" onclick="closeModals()">取消</button>
+          <button type="submit" class="btn btn-gemini sweep-shine">
+            <svg class="px-ico" width="14" height="14"><use href="#px-check"/></svg>
+            <span>保存推广位配置</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Desktop Account Modal -->
+  <div class="modal-backdrop hidden" id="slotModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-crown"/></svg>
+          <span id="slotModalTitle">添加 Google Pro 账号槽位</span>
+        </h3>
+        <button class="icon-btn" id="btnCloseModal" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <form id="slotForm" class="modal-body">
+        <input type="hidden" id="fieldSlotId" />
+        <div class="form-row">
+          <label>账号昵称 / 标签 *</label>
+          <input class="input" type="text" id="fieldName" placeholder="例如：主力 Pro 1 / 编程号" required />
+        </div>
+        <div class="form-row">
+          <label>Google 邮箱</label>
+          <input class="input" type="email" id="fieldEmail" placeholder="example@gmail.com" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>订阅套餐</label>
+            <select class="input" id="fieldTier">
+              <option value="Google AI Pro">Google AI Pro</option>
+              <option value="Google AI Ultra">Google AI Ultra</option>
+              <option value="Google Workspace">Google Workspace</option>
+              <option value="Free">Free</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>徽章主题色</label>
+            <div class="color-picker" id="colorPicker"></div>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>备注（可选）</label>
+          <input class="input" type="text" id="fieldNote" placeholder="例如：Deep Research 额度充足" />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="btnCancelModal">取消</button>
+          <button type="submit" class="btn btn-pipe">
+            <svg class="px-ico" width="14" height="14"><use href="#px-check"/></svg>
+            <span>保存槽位</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Proxy Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>
+          <svg class="px-ico" width="17" height="17"><use href="#px-gear"/></svg>
+          <span>代理注入与护航设置</span>
+        </h3>
+        <button class="icon-btn" id="btnCloseSettings" type="button">
+          <svg class="px-ico" width="14" height="14"><use href="#px-cross"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label>代理模式（启动 Gemini.app 时自动注入环境变量）</label>
+          <div class="radio-row">
+            <label class="radio-chip">
+              <input type="radio" name="proxyMode" value="auto" />
+              <span>自动跟随 macOS 系统代理（推荐）</span>
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="proxyMode" value="custom" />
+              <span>自定义代理</span>
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="proxyMode" value="direct" />
+              <span>直连（不注入）</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label>自定义代理 URL（请使用 http:// 协议，同时兼容 libcurl 与 gRPC）</label>
+          <input class="input mono" type="text" id="inputCustomProxy" placeholder="http://127.0.0.1:7897" />
+        </div>
+
+        <div class="form-row">
+          <label>NO_PROXY 绕过列表（确保 Chrome OAuth 本地回调 127.0.0.1 不走代理）</label>
+          <input class="input mono" type="text" id="inputNoProxy" placeholder="127.0.0.1,localhost,::1" />
+        </div>
+
+        <div class="muted small" id="effectiveProxyHint" style="margin-bottom:14px;">—</div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="btnCancelSettings">关闭</button>
+          <button type="button" class="btn btn-gold sweep-shine" id="btnSaveProxy">
+            <svg class="px-ico" width="14" height="14"><use href="#px-check"/></svg>
+            <span>保存代理设置</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Interactive Coin-Mascot Buddy -->
+  <div id="mascotBuddy" class="mascot-buddy">
+    <div class="mascot-bubble" id="mascotBubble">
+      <div class="mascot-bubble-text" id="mascotText">准备好了！点击任意 Pro 账号「纯净登录」，我自动挂 7897 代理护送你通关~</div>
+      <button class="mascot-min-btn" id="btnMascotMin" type="button" title="收起提示气泡">−</button>
+    </div>
+    <div class="mascot-avatar-wrap">
+      <button class="mascot-avatar-btn" id="btnMascotAvatar" type="button" title="点我切换小贴士 & 触发金币音效">
+        <span class="mascot-badge">✦1P</span>
+        <img src="/assets/coin-hand.gif" alt="Mascot" class="mascot-gif" />
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

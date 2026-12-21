@@ -1,0 +1,18 @@
+# Built macOS bundles & artifacts
+Gemini Tools.app/
+*.app/
+*.icns
+*.dmg
+*.pkg
+
+# OS & editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Logs & local environment
+*.log
+.env
+.env.local
+node_modules/

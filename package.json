@@ -1,0 +1,27 @@
+{
+  "name": "gemini-tools",
+  "version": "1.1.0",
+  "description": "macOS multi-account manager, native EnableProxyResolver login fixer, and API relay hub for Google Gemini Desktop & Gemini CLI.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs",
+    "build:app": "./build-app.sh",
+    "install:app": "./build-app.sh --install"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "gemini",
+    "google-gemini",
+    "gemini-cli",
+    "macos",
+    "account-switcher",
+    "proxy",
+    "oauth",
+    "relay"
+  ],
+  "license": "MIT"
+}
