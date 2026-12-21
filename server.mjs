@@ -22,7 +22,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const PORT = Number(process.env.GEMINI_TOOLS_PORT || 18460);
 const HOST = '127.0.0.1';
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 const GITHUB_REPO = 'IceByte0X/gemini-tools';
 let cachedUpdateCheck = { at: 0, data: null };
 
@@ -528,6 +528,61 @@ async function resolveEffectiveProxy(cfg) {
   };
 }
 
+function getGeminiDefaultsDomain() {
+  if (process.env.GEMINI_TOOLS_TEST_HOME) {
+    ensureDirs();
+    return path.join(fs.realpathSync(TOOLS_HOME), 'test_gemini_prefs.plist');
+  }
+  return GEMINI_BUNDLE_ID;
+}
+
+export function parseAppleLanguagesOutput(stdout) {
+  const txt = String(stdout || '').trim();
+  if (!txt) return [];
+  const inner = txt.replace(/^\(/, '').replace(/\)$/, '');
+  return inner
+    .split(',')
+    .map((s) => s.trim().replace(/^"(.*)"$/, '$1').trim())
+    .filter(Boolean);
+}
+
+export async function readGeminiLanguageConfig() {
+  const domain = getGeminiDefaultsDomain();
+  const r = await execSafe('/usr/bin/defaults', ['read', domain, 'AppleLanguages'], 3000);
+  if (!r.ok) {
+    return {
+      mode: 'system',
+      languages: [],
+      isEnglishOverride: false
+    };
+  }
+  const languages = parseAppleLanguagesOutput(r.stdout);
+  const isEnglishOverride = languages.length > 0 && /^en(\b|[-_])/i.test(languages[0]);
+  return {
+    mode: isEnglishOverride ? 'en' : languages.length ? 'custom' : 'system',
+    languages,
+    isEnglishOverride
+  };
+}
+
+export async function setGeminiLanguageMode(mode) {
+  const domain = getGeminiDefaultsDomain();
+  if (mode === 'en') {
+    const r = await execSafe('/usr/bin/defaults', ['write', domain, 'AppleLanguages', '-array', 'en'], 3000);
+    if (!r.ok) {
+      throw new Error(`切换 Gemini 英文语言失败：${r.stderr || 'defaults write 失败'}`);
+    }
+  } else if (mode === 'system') {
+    const r = await execSafe('/usr/bin/defaults', ['delete', domain, 'AppleLanguages'], 3000);
+    if (!r.ok && !/does not exist|not found/i.test(`${r.stderr} ${r.stdout}`)) {
+      throw new Error(`还原 Gemini 跟随系统语言失败：${r.stderr || 'defaults delete 失败'}`);
+    }
+  } else {
+    throw new Error('不支持的语言模式，仅支持 en 或 system');
+  }
+  return readGeminiLanguageConfig();
+}
+
 async function getGeminiAppInfo() {
   const installed = fs.existsSync(GEMINI_BIN);
   let version = '未知';
@@ -539,7 +594,7 @@ async function getGeminiAppInfo() {
     ]);
     if (r.ok && r.stdout.trim()) version = r.stdout.trim();
   }
-  const procs = await getGeminiProcesses();
+  const [procs, language] = await Promise.all([getGeminiProcesses(), readGeminiLanguageConfig()]);
   const authInspect = inspectAppSupportAuthFiles(GEMINI_APP_SUPPORT);
   const diagLog = readLatestDiagnosticLog();
   const sysPrefs = readGeminiSysPreferences();
@@ -553,6 +608,7 @@ async function getGeminiAppInfo() {
     mainPids: procs.mainPids,
     launcherPids: procs.launcherPids,
     liveAuth: authInspect,
+    language,
     proxyResolver: {
       enabled: sysPrefs.enableProxyResolver,
       fileExists: sysPrefs.exists,
@@ -739,8 +795,15 @@ async function restoreDirToLiveDesktop(sourceDir) {
     copyDirClean(webkitSrc, GEMINI_WEBKIT);
   }
 
+  const prevLang = await readGeminiLanguageConfig();
+
   await importDefaultsDomain(GEMINI_BUNDLE_ID, path.join(prefsDir, `${GEMINI_BUNDLE_ID}.plist`));
   await importDefaultsDomain(GEMINI_SHARED_DOMAIN, path.join(prefsDir, `${GEMINI_SHARED_DOMAIN}.plist`));
+
+  // Preserve English override for Computer Use even if the restored vault snapshot predated it
+  if (prevLang.isEnglishOverride) {
+    await setGeminiLanguageMode('en').catch(() => {});
+  }
 
   if (fs.existsSync(groupPrefsFile) && fs.existsSync(path.dirname(GEMINI_GROUP_PREFS))) {
     fs.copyFileSync(groupPrefsFile, GEMINI_GROUP_PREFS);
@@ -2311,6 +2374,14 @@ async function buildState() {
     effectiveProxy: effProxy,
     oauthReady: oauthClient.available,
     geminiApp: appInfo,
+    computerUse: {
+      language: appInfo.language,
+      proxyResolverReady: Boolean(appInfo.proxyResolver?.enabled),
+      boundAccounts: desktopSlots.filter((s) => s.vault?.hasSnapshot && s.vault?.hasAuth).length,
+      totalAccounts: desktopSlots.length,
+      activeAccountName: desktopSlots.find((s) => s.active)?.name || null,
+      supportedRegions: ['US 美区', 'JP 日区', 'IN 印区', 'KR 韩区']
+    },
     activeDesktopSlotId: cfg.activeDesktopSlotId,
     desktopSlots,
     geminiCli: {
@@ -2811,6 +2882,52 @@ async function handleApi(req, res, pathname) {
     const cfg = loadConfig();
     const result = await withLock(() => installLatestUpdate(cfg));
     return sendJson(res, 200, result);
+  }
+
+  // --- Computer Use (macOS Background Control) Quick Unlock ---
+  if (method === 'POST' && pathname === '/api/computer-use/language') {
+    const body = await readJsonBody(req);
+    const mode = body.mode === 'system' ? 'system' : 'en';
+    const restart = Boolean(body.restart);
+    const language = await setGeminiLanguageMode(mode);
+    let launch = null;
+    if (restart) {
+      const cfg = loadConfig();
+      launch = await withLock(() => launchGeminiWithProxy(cfg, { restartIfNeeded: true }));
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      language,
+      restarted: restart,
+      launch,
+      state: await buildState()
+    });
+  }
+
+  if (method === 'POST' && pathname === '/api/computer-use/restart-gemini') {
+    const cfg = loadConfig();
+    const launch = await withLock(() => launchGeminiWithProxy(cfg, { restartIfNeeded: true }));
+    return sendJson(res, 200, { ok: true, launch, state: await buildState() });
+  }
+
+  if (method === 'POST' && pathname === '/api/computer-use/open-privacy') {
+    const body = await readJsonBody(req);
+    const paneMap = {
+      screen: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
+      accessibility: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
+    };
+    const url = paneMap[body.pane];
+    if (!url) {
+      return sendJson(res, 400, { ok: false, error: '无效的隐私设置入口，仅支持 screen 或 accessibility' });
+    }
+    if (process.env.GEMINI_TOOLS_TEST_HOME) {
+      return sendJson(res, 200, { ok: true, pane: body.pane, url, dryRun: true });
+    }
+    const r = await execSafe('/usr/bin/open', [url], 4000);
+    if (!r.ok) {
+      return sendJson(res, 500, { ok: false, error: r.stderr || '无法打开系统隐私设置' });
+    }
+    return sendJson(res, 200, { ok: true, pane: body.pane, url });
   }
 
   // --- Relay / Partner Promotion & Reserved Ad Slots (Screenshot 4: 中转站) ---

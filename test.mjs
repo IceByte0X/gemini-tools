@@ -272,10 +272,50 @@ async function main() {
     // Update check endpoint always returns structured metadata
     const updCheck = await req(port, '/api/update/check');
     assert.equal(updCheck.status, 200);
-    assert.equal(updCheck.data.currentVersion, '1.2.0');
+    assert.equal(updCheck.data.currentVersion, '1.3.0');
     assert.ok(updCheck.data.releaseUrl.includes('IceByte0X/gemini-tools'));
 
-    console.log('ALL TESTS PASSED (scutil proxy, log parser, sys_preferences, JWT decode, semver & quota parser, Antigravity import, Desktop CRUD, CLI vault switch, per-account quota refresh, update check, Refresh All, Relay/Ad Slots & Dev Env Sync)');
+    // Computer Use language parser + isolated AppleLanguages toggle + privacy deep link dry-run
+    assert.deepEqual(mod.parseAppleLanguagesOutput('(\n    en\n)\n'), ['en']);
+    assert.deepEqual(mod.parseAppleLanguagesOutput('(\n    "en-US",\n    "zh-Hans"\n)'), ['en-US', 'zh-Hans']);
+    const langEn = await req(port, '/api/computer-use/language', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'en', restart: false })
+    });
+    assert.equal(langEn.status, 200);
+    assert.equal(langEn.data.language.isEnglishOverride, true);
+    assert.equal(langEn.data.state.computerUse.language.isEnglishOverride, true);
+
+    const langSys = await req(port, '/api/computer-use/language', {
+      method: 'POST',
+      body: JSON.stringify({ mode: 'system', restart: false })
+    });
+    assert.equal(langSys.status, 200);
+    assert.equal(langSys.data.language.isEnglishOverride, false);
+    assert.equal(langSys.data.state.computerUse.language.mode, 'system');
+
+    const privScreen = await req(port, '/api/computer-use/open-privacy', {
+      method: 'POST',
+      body: JSON.stringify({ pane: 'screen' })
+    });
+    assert.equal(privScreen.status, 200);
+    assert.equal(privScreen.data.dryRun, true);
+    assert.ok(privScreen.data.url.includes('Privacy_ScreenCapture'));
+
+    const privAccess = await req(port, '/api/computer-use/open-privacy', {
+      method: 'POST',
+      body: JSON.stringify({ pane: 'accessibility' })
+    });
+    assert.equal(privAccess.status, 200);
+    assert.ok(privAccess.data.url.includes('Privacy_Accessibility'));
+
+    const privBad = await req(port, '/api/computer-use/open-privacy', {
+      method: 'POST',
+      body: JSON.stringify({ pane: 'invalid' })
+    });
+    assert.equal(privBad.status, 400);
+
+    console.log('ALL TESTS PASSED (scutil proxy, log parser, sys_preferences, JWT decode, semver & quota parser, Computer Use language/privacy, Antigravity import, Desktop CRUD, CLI vault switch, per-account quota refresh, update check, Refresh All, Relay/Ad Slots & Dev Env Sync)');
   } finally {
     server.close();
     fs.rmSync(testHome, { recursive: true, force: true });

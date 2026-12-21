@@ -45,6 +45,7 @@ Inspecting `~/Library/Caches/com.google.GeminiMacOS/Logs/diagnostic*.log` reveal
 
 ## Features
 
+- **One-Click Gemini Computer Use Unlocker for macOS (v1.3.0+)**: Toggles `Gemini.app` alone to English (`defaults write com.google.GeminiMacOS AppleLanguages -array "en"`) so the `Computer use` switch appears on Chinese/non-English macOS systems—with one-click revert to system language, proxy-guarded `Gemini.app` restart, preserved English override across account switches, direct macOS Screen Recording & Accessibility Settings buttons, and a 3-step launch checklist.
 - **Gemini Desktop Multi-Account Vault (`/Applications/Gemini.app`)**: Snapshots isolated per-account disk state (`Application Support`, `HTTPStorages`, `WebKit`, `Preferences`) without ever reading or modifying macOS Keychain (`Gemini Safe Storage`), allowing instant re-login-free switching from the UI or the compact macOS menu bar switcher.
 - **3-in-1 Account Onboarding**:
   - **OAuth 2.0**: Personal / Enterprise account classification, per-flow proxy node & strict proxy mode toggle, local loopback callback listener with copyable Google authorization URL.
@@ -61,7 +62,7 @@ Inspecting `~/Library/Caches/com.google.GeminiMacOS/Logs/diagnostic*.log` reveal
 
 ### Option 1: Prebuilt `.dmg` (Recommended)
 
-Download `Gemini-Tools-v1.2.0-macOS-arm64.dmg` from [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases), open it, and drag **Gemini Tools.app** into **Applications**. Starting with `v1.2.0`, future updates notify you automatically inside the app with one-click installation.
+Download `Gemini-Tools-v1.3.0-macOS-arm64.dmg` from [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases), open it, and drag **Gemini Tools.app** into **Applications**. Starting with `v1.2.0`, future updates notify you automatically inside the app with one-click installation.
 
 > Because the bundle is ad-hoc signed rather than Apple-notarized, macOS Gatekeeper may warn on first launch. Run once if needed:
 > ```bash

@@ -544,7 +544,7 @@
 
         <button id="btnCheckUpdate" class="hud-icon-btn hud-update-btn" type="button" title="检查 GitHub Releases 最新版本并支持一键热更新">
           <span class="update-dot" id="updateDot"></span>
-          <span id="updateBtnLabel">v1.2.0</span>
+          <span id="updateBtnLabel">v1.3.0</span>
         </button>
 
         <button id="btnOpenSettings" class="hud-icon-btn" type="button" title="代理环境变量与高级设置">
@@ -700,6 +700,87 @@
                 <svg class="px-ico" width="15" height="15"><use href="#px-pipe"/></svg>
                 <span>+ 添加 Pro 账号</span>
               </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Computer Use (macOS Background Takeover) Quick Unlock Panel -->
+        <div class="cu-card" id="computerUseCard">
+          <div class="cu-head">
+            <div class="cu-title-group">
+              <span class="cu-icon-badge">
+                <svg class="px-ico" width="16" height="16"><use href="#px-gemini"/></svg>
+              </span>
+              <div>
+                <div class="cu-title-row">
+                  <h3 class="cu-title">Computer Use（Mac 后台接管）一键解锁</h3>
+                  <span class="badge badge-gold">HOT · 免费开放</span>
+                  <span class="badge badge-orange" id="cuReadyBadge">待切英文</span>
+                </div>
+                <div class="cu-sub">中文系统下设置里默认隐藏 <code>Computer use</code> 开关，仅需给 Gemini.app 单独切英文并开双权限（不影响 macOS 中文界面）。</div>
+              </div>
+            </div>
+            <div class="cu-head-actions">
+              <button class="btn btn-gemini btn-sm sweep-shine" id="btnCuSetEnglish" type="button">
+                <svg class="px-ico" width="14" height="14"><use href="#px-bolt"/></svg>
+                <span id="btnCuSetEnglishLabel">一键切英文解锁</span>
+              </button>
+              <button class="btn btn-glass btn-sm hidden" id="btnCuRestoreSystem" type="button" title="执行 defaults delete com.google.GeminiMacOS AppleLanguages">
+                <span>还原跟随系统</span>
+              </button>
+              <button class="btn btn-pipe btn-sm" id="btnCuRestartGemini" type="button" title="带代理护航重启 Gemini.app 使语言和设置生效">
+                <svg class="px-ico" width="14" height="14"><use href="#px-pipe"/></svg>
+                <span>一键重启 Gemini.app</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="cu-grid">
+            <div class="cu-status-col">
+              <div class="cu-pills-row">
+                <div class="cu-status-chip" id="cuLangChip">
+                  <span class="cu-chip-k">App 语言</span>
+                  <span class="cu-chip-v mono" id="cuLangVal">检测中...</span>
+                </div>
+                <div class="cu-status-chip" id="cuProxyChip">
+                  <span class="cu-chip-k">代理体检</span>
+                  <span class="cu-chip-v" id="cuProxyVal">检测中...</span>
+                </div>
+                <div class="cu-status-chip" id="cuRegionChip">
+                  <span class="cu-chip-k">美/日/印/韩多号</span>
+                  <span class="cu-chip-v tabular-nums" id="cuRegionVal">0/0 已绑定</span>
+                </div>
+              </div>
+
+              <div class="cu-privacy-row">
+                <span class="cu-privacy-label">macOS 隐私直达：</span>
+                <button class="btn btn-glass btn-sm" id="btnCuOpenScreen" type="button" title="直达 系统设置 → 隐私与安全性 → 录屏与系统录音">
+                  <svg class="px-ico" width="13" height="13"><use href="#px-radar"/></svg>
+                  <span>打开「录屏权限」</span>
+                </button>
+                <button class="btn btn-glass btn-sm" id="btnCuOpenAccess" type="button" title="直达 系统设置 → 隐私与安全性 → 辅助功能">
+                  <svg class="px-ico" width="13" height="13"><use href="#px-gate"/></svg>
+                  <span>打开「辅助功能」</span>
+                </button>
+                <button class="btn btn-ghost btn-sm" id="btnCuOpenDoctor" type="button">
+                  <span>查看网络体检 →</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="cu-steps-col">
+              <div class="cu-step" id="cuStep1">
+                <span class="cu-step-num">1</span>
+                <span><strong>切英文重启</strong>：单独将 Gemini 设为 <code>en</code> 并重启，设置内即可见 <code>Computer use</code> 开关</span>
+              </div>
+              <div class="cu-step" id="cuStep2">
+                <span class="cu-step-num">2</span>
+                <span><strong>开双权限</strong>：在「录屏」与「辅助功能」勾选 Gemini，可按需只授单 App 或整机控制</span>
+              </div>
+              <div class="cu-step" id="cuStep3">
+                <span class="cu-step-num">3</span>
+                <span><strong>输入 <code>@</code> 呼出</strong>：切到美/日/印/韩区账号，聊天框键入 <code>@</code> 选 Computer Use 即可后台不抢鼠标运行</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1440,7 +1521,7 @@
         <div class="update-ver-banner">
           <div class="update-ver-col">
             <span class="update-ver-label">当前版本</span>
-            <span class="update-ver-pill mono" id="updCurrentVer">v1.2.0</span>
+            <span class="update-ver-pill mono" id="updCurrentVer">v1.3.0</span>
           </div>
           <span class="update-ver-arrow">→</span>
           <div class="update-ver-col">

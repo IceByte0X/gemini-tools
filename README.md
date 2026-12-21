@@ -56,6 +56,9 @@
 
 ## 核心功能
 
+- **Computer Use（Mac 后台接管）一键解锁（v1.3.0+）**
+  - 一键将 `Gemini.app` 单独切换为英文（`defaults write com.google.GeminiMacOS AppleLanguages -array "en"`），解决中文系统下设置里不显示 `Computer use` 开关的问题，并支持一键还原跟随系统与一键重启 `Gemini.app`（切号时自动保留英文设定，不会回退中文）。
+  - 联动展示 `EnableProxyResolver: true` 代理体检状态与美/日/印/韩多账号秒切状态，内置 macOS「隐私与安全性 → 录屏 / 辅助功能」直达按钮和三步解锁引导。
 - **Gemini 桌面端多账号秒切（`/Applications/Gemini.app`）**
   - 为每个 Google AI Pro / Ultra / Workspace 账号建立独立加密目录快照（`Application Support`、`HTTPStorages`、`WebKit`、`Preferences`）。
   - **绝不修改或删除 macOS Keychain（`Gemini Safe Storage`）**，切回任意已绑定账号均可直接解密免重登。
@@ -85,7 +88,7 @@
 
 ### 方式一：直接下载 Release 安装包（推荐）
 
-前往 [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases) 下载最新版 `Gemini-Tools-v1.2.0-macOS-arm64.dmg`，打开后将 **Gemini Tools.app** 拖入 **Applications** 即可（安装 `v1.2.0` 及以上版本后，后续发布新版本均可在应用内自动收到提示并一键升级）。
+前往 [GitHub Releases](https://github.com/IceByte0X/gemini-tools/releases) 下载最新版 `Gemini-Tools-v1.3.0-macOS-arm64.dmg`，打开后将 **Gemini Tools.app** 拖入 **Applications** 即可（安装 `v1.2.0` 及以上版本后，后续发布新版本均可在应用内自动收到提示并一键升级）。
 
 > 由于开源构建采用本地 ad-hoc 签名（未经过 Apple 公证），首次打开如遇到系统安全提示，在终端执行一次即可：
 > ```bash

@@ -538,11 +538,143 @@
     }
 
     renderDesktopBanner(st);
+    renderComputerUseCard(st);
     renderDesktopCards(st);
     renderCliTab(st);
     renderRelayTab(st);
     renderProxySettingsForm(st);
     updateMascotContext(st);
+  }
+
+  function renderComputerUseCard(st) {
+    const cu = st.computerUse || {};
+    const lang = cu.language || st.geminiApp?.language || { mode: 'system', isEnglishOverride: false };
+    const isEn = Boolean(lang.isEnglishOverride);
+    const proxyOk = Boolean(cu.proxyResolverReady ?? st.geminiApp?.proxyResolver?.enabled);
+    const bound = cu.boundAccounts ?? st.desktopSlots.filter((s) => s.vault?.hasSnapshot && s.vault?.hasAuth).length;
+    const total = cu.totalAccounts ?? st.desktopSlots.length;
+
+    const badge = $('cuReadyBadge');
+    if (badge) {
+      if (isEn && proxyOk) {
+        badge.textContent = '已就绪 · 英文 + 代理护航';
+        badge.className = 'badge badge-green';
+      } else if (isEn) {
+        badge.textContent = '英文已解锁 · 待开代理';
+        badge.className = 'badge badge-blue';
+      } else {
+        badge.textContent = '待切英文解锁开关';
+        badge.className = 'badge badge-orange';
+      }
+    }
+
+    const langChip = $('cuLangChip');
+    if (langChip) {
+      langChip.classList.toggle('is-ok', isEn);
+      langChip.classList.toggle('is-warn', !isEn);
+    }
+    if ($('cuLangVal')) {
+      $('cuLangVal').textContent = isEn ? 'en（英文已解锁）' : '跟随系统（中文隐藏）';
+    }
+
+    const proxyChip = $('cuProxyChip');
+    if (proxyChip) {
+      proxyChip.classList.toggle('is-ok', proxyOk);
+      proxyChip.classList.toggle('is-warn', !proxyOk);
+    }
+    if ($('cuProxyVal')) {
+      $('cuProxyVal').textContent = proxyOk ? 'ProxyResolver 已开启' : '未开启（可能 curl 35）';
+    }
+
+    const regChip = $('cuRegionChip');
+    if (regChip) regChip.classList.toggle('is-ok', bound > 0);
+    if ($('cuRegionVal')) {
+      const act = cu.activeAccountName ? ` · 当前 ${cu.activeAccountName}` : '';
+      $('cuRegionVal').textContent = `${bound}/${total} 已绑定${act}`;
+    }
+
+    const btnEn = $('btnCuSetEnglish');
+    const btnEnLbl = $('btnCuSetEnglishLabel');
+    const btnRestore = $('btnCuRestoreSystem');
+    if (btnEn && btnEnLbl && btnRestore) {
+      if (isEn) {
+        btnEn.classList.add('hidden');
+        btnRestore.classList.remove('hidden');
+      } else {
+        btnEn.classList.remove('hidden');
+        btnEnLbl.textContent = '一键切英文解锁';
+        btnRestore.classList.add('hidden');
+      }
+    }
+
+    const step1 = $('cuStep1');
+    if (step1) {
+      step1.classList.toggle('is-done', isEn);
+      const n1 = step1.querySelector('.cu-step-num');
+      if (n1) n1.textContent = isEn ? '✓' : '1';
+    }
+  }
+
+  async function setComputerUseLanguage(mode, ev) {
+    try {
+      soundFX.click();
+      const label = mode === 'en' ? '英文 (en)' : '跟随系统语言';
+      toast(`正在将 Gemini.app 语言切换为${label}...`, 'gold', 'bolt');
+      const r = await api('/api/computer-use/language', {
+        method: 'POST',
+        body: JSON.stringify({ mode, restart: false })
+      });
+      if (r.state) renderState(r.state);
+      soundFX.powerup();
+      bumpCombo();
+      if (ev?.clientX) fxEngine.spawnBurst(ev.clientX, ev.clientY, 18, 'clear');
+      toast(
+        mode === 'en'
+          ? '已单独将 Gemini.app 设为英文 (en)！点右侧「一键重启 Gemini.app」即可在设置里看到 Computer use 开关'
+          : '已还原 Gemini.app 跟随系统语言，重启后生效',
+        'ok',
+        'oneup'
+      );
+    } catch (err) {
+      soundFX.bump();
+      toast(err.message, 'err');
+    }
+  }
+
+  async function restartGeminiForComputerUse(ev) {
+    try {
+      soundFX.click();
+      toast('正在关闭旧进程并带代理护航重启 Gemini.app...', 'gold', 'pipe');
+      const r = await api('/api/computer-use/restart-gemini', { method: 'POST', body: '{}' });
+      if (r.state) renderState(r.state);
+      soundFX.stageClear();
+      bumpCombo();
+      if (ev?.clientX) fxEngine.spawnBurst(ev.clientX, ev.clientY, 20, 'coins');
+      toast('Gemini.app 已重启！打开设置查看 Computer use 开关，或在对话框输入 @ 呼出', 'ok', 'check');
+    } catch (err) {
+      soundFX.bump();
+      toast(err.message, 'err');
+    }
+  }
+
+  async function openMacPrivacyPane(pane) {
+    try {
+      soundFX.click();
+      await api('/api/computer-use/open-privacy', {
+        method: 'POST',
+        body: JSON.stringify({ pane })
+      });
+      toast(
+        pane === 'screen'
+          ? '已打开「系统设置 → 隐私与安全性 → 录屏与系统录音」，请勾选 Gemini'
+          : '已打开「系统设置 → 隐私与安全性 → 辅助功能」，请勾选 Gemini',
+        'ok',
+        'check'
+      );
+    } catch (err) {
+      soundFX.bump();
+      toast(err.message, 'err');
+    }
   }
 
   function renderDesktopBanner(st) {
@@ -2259,6 +2391,12 @@
   $('updateModal').addEventListener('click', (e) => { if (e.target === $('updateModal')) closeModals(); });
 
   $('btnHeroLaunch').addEventListener('click', (e) => window.launchGeminiNow(e));
+  $('btnCuSetEnglish')?.addEventListener('click', (e) => setComputerUseLanguage('en', e));
+  $('btnCuRestoreSystem')?.addEventListener('click', (e) => setComputerUseLanguage('system', e));
+  $('btnCuRestartGemini')?.addEventListener('click', (e) => restartGeminiForComputerUse(e));
+  $('btnCuOpenScreen')?.addEventListener('click', () => openMacPrivacyPane('screen'));
+  $('btnCuOpenAccess')?.addEventListener('click', () => openMacPrivacyPane('accessibility'));
+  $('btnCuOpenDoctor')?.addEventListener('click', () => switchTab('doctor'));
   $('btnStopGemini').addEventListener('click', stopGeminiNow);
   $('btnAddDesktopSlot').addEventListener('click', () => openAddAccountModal('oauth'));
   $('btnEmptyAdd').addEventListener('click', () => openAddAccountModal('oauth'));

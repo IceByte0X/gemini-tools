@@ -2564,3 +2564,195 @@ html[data-font="pixel"] .splash-copy { font-size: 14.5px; font-weight: 400; }
   background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
+
+/* =========================================================================
+   v1.3.0: Computer Use (macOS Background Takeover) Quick Unlock Card
+   ========================================================================= */
+.cu-card {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 15px 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 2.5px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.cu-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #ea4335 0%, #fbbc05 33%, #34a853 66%, #4285f4 100%);
+}
+.cu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cu-title-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+.cu-icon-badge {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: var(--surface-subtle);
+  border: 2px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.cu-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cu-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--text);
+}
+html[data-font="pixel"] .cu-title {
+  font-family: var(--font-pixel);
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+}
+.cu-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.cu-sub code, .cu-step code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.cu-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cu-grid {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.cu-status-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cu-pills-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cu-status-chip {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cu-status-chip.is-ok {
+  border-color: rgba(52, 168, 83, 0.55);
+  background: var(--green-bg);
+}
+.cu-status-chip.is-warn {
+  border-color: rgba(251, 188, 5, 0.65);
+  background: var(--amber-bg, rgba(251, 188, 5, 0.12));
+}
+.cu-chip-k {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.cu-chip-v {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cu-status-chip.is-ok .cu-chip-v { color: var(--green); }
+.cu-privacy-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.cu-privacy-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+.cu-steps-col {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+}
+.cu-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.cu-step strong { color: var(--text); }
+.cu-step-num {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--blue-bg);
+  color: var(--blue);
+  border: 1.5px solid rgba(66, 133, 244, 0.35);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+.cu-step.is-done .cu-step-num {
+  background: var(--g-green);
+  color: #fff;
+  border-color: #15803d;
+}
+@media (max-width: 960px) {
+  .cu-grid, .cu-pills-row { grid-template-columns: 1fr; }
+}

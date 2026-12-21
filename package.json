@@ -1,6 +1,6 @@
 {
   "name": "gemini-tools",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "macOS multi-account manager, native EnableProxyResolver login fixer, and API relay hub for Google Gemini Desktop & Gemini CLI.",
   "type": "module",
   "main": "server.mjs",
